@@ -9,11 +9,16 @@
 <meta name="apple-mobile-web-app-title" content="成語">
 <link rel="apple-touch-icon" href="../icon.png">
 <link rel="icon" type="image/png" href="../favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&display=swap">
 <style>
   :root {
-    --bg: #fff8ec; --card: #fff; --ink: #2b2a33; --muted: #7a7788; --line: #efe6d3;
-    --accent: #e9731f; --accent-ink: #7a3a0c; --red: #b8322f; --red-bg: #fdecec;
-    --kid: #1f7a55; --kid-bg: #e8f6ee; --blue: #2a5fb0; --blue-bg: #e9f0fb;
+    /* 作業簿：淡綠格線的紙、綠色格子、老師的紅筆 */
+    --bg: #f4f6f1; --card: #fff; --ink: #22302c; --muted: #64716b; --line: #d8e2db;
+    --accent: #2f7a58; --accent-ink: #1f5a40; --red: #c2362c; --red-bg: #fbecea;
+    --kid: #2f7a58; --kid-bg: #eaf4ee; --blue: #23518f; --blue-bg: #e8eef8;
+    --grid: #7fb99b; --kai: "LXGW WenKai TC", "Kaiti TC", "BiauKai", "DFKai-SB", serif;
     --shadow: 0 4px 16px rgba(80, 60, 20, .08); --radius: 20px;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -126,6 +131,58 @@
   .srow .txt { flex: 1; font-size: 20px; line-height: 1.6; }
   .srow .num { display: inline-block; background: var(--kid); color: #fff; border-radius: 50%; width: 28px; height: 28px; text-align: center; line-height: 28px; font-size: 16px; font-weight: 800; margin-right: 6px; }
   @media (max-width: 480px) { .srow .txt { font-size: 17px; } }
+  /* ===== 版面：區塊標題、卡片、田字格 ===== */
+  h1 { font-family: var(--kai); font-weight: 700; font-size: 34px; letter-spacing: 2px; }
+  h2 { display: flex; align-items: center; gap: 10px; color: var(--accent-ink); font-size: 19px; letter-spacing: 0; margin: 28px 2px 10px; }
+  h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .card { box-shadow: none; border: 1px solid var(--line); border-radius: 14px; }
+  .chip { box-shadow: none; border: 1px solid var(--line); color: var(--accent-ink); font-weight: 700; }
+  .chip:hover, .chip:focus-visible { border-color: var(--accent); }
+  .search input { border-width: 1.5px; }
+  /* 田字格：每個字放在一個格子裡，中間淡淡的虛線十字，跟寫字簿一樣 */
+  .tzg { display: inline-flex; flex-wrap: wrap; row-gap: 4px; }
+  .tzg em { font-style: normal; font-family: var(--kai); font-weight: 700; display: inline-flex; color: var(--ink); align-items: center; justify-content: center;
+    width: 1.5em; height: 1.5em; border: 1px solid var(--grid); margin-left: -1px; background:
+    linear-gradient(var(--grid), var(--grid)) center / 100% 1px no-repeat, linear-gradient(var(--grid), var(--grid)) center / 1px 100% no-repeat, #fff;
+    background-blend-mode: normal; }
+  .tzg em:first-child { margin-left: 0; }
+  .tzg em { --d: color-mix(in srgb, var(--grid) 45%, transparent); background:
+    repeating-linear-gradient(90deg, var(--d) 0 3px, transparent 3px 6px) center / 100% 1px no-repeat,
+    repeating-linear-gradient(0deg, var(--d) 0 3px, transparent 3px 6px) center / 1px 100% no-repeat, #fff; }
+  .wk { background: #fff; border: 1px solid var(--line); box-shadow: none; color: var(--ink); border-radius: 14px; }
+  .wk b { font-size: 25px; letter-spacing: 0; margin: 6px 0 8px; font-weight: 700; }
+  .wk span { line-height: 1.5; }
+  .wk .tzg { font-size: inherit; line-height: 1; }
+  .wk span { color: var(--muted); font-size: 14px; }
+  .wk i { color: var(--muted); font-size: 13px; }
+  .wk.now { outline: none; border: 2px solid var(--accent); }
+  .wk.now i { color: var(--accent); }
+  .wk.fix { background: #fff; border: 1.5px dashed var(--red); }
+  .wk.fix i { color: var(--red); }
+  .word .ch .c { font-family: var(--kai); font-weight: 700; font-size: 50px; width: 72px; height: 72px; display: flex; align-items: center; justify-content: center;
+    border: 1px solid var(--grid); margin-left: -1px; line-height: 1; --d: color-mix(in srgb, var(--grid) 45%, transparent); background:
+    repeating-linear-gradient(90deg, var(--d) 0 4px, transparent 4px 8px) center / 100% 1px no-repeat,
+    repeating-linear-gradient(0deg, var(--d) 0 4px, transparent 4px 8px) center / 1px 100% no-repeat, #fff; }
+  .word { gap: 4px 0; }
+  .word .ch .z { margin-bottom: 2px; }
+  @media (max-width: 480px) { .word .ch .c { font-size: 38px; width: 54px; height: 54px; } }
+  /* 小學生版、原文：卡片上方一條色帶寫來源，綠色是我們寫的、紅色是教育部原文 */
+  .card.kid, .card.off { padding-top: 0; overflow: hidden; }
+  .card.kid { border: 1.5px solid #b7d8c6; background: #fbfdfb; }
+  .card.off { border: 1.5px solid #ecc2bd; border-top-width: 1.5px; }
+  .card.kid > .lbl:first-child, .card.off > .lbl:first-child { margin: 0 -18px 12px; padding: 8px 18px; font-size: 15px; letter-spacing: 0; }
+  .card.kid > .lbl:first-child { background: var(--kid-bg); border-bottom: 1px solid #cfe5d8; }
+  .card.off > .lbl:first-child { background: var(--red-bg); border-bottom: 1px solid #f0d3cf; }
+  .kid .lbl { font-size: 14px; letter-spacing: 0; margin-top: 14px; }
+  .kid .say { font-size: 24px; }
+  .kid .ex { border: 1px solid #dcebe2; }
+  .srow { border: 1px solid #dcebe2; }
+  .srow .pic { box-shadow: none; border: 1px solid var(--line); }
+  .quizbtn { box-shadow: none; }
+  .lk { font-weight: 700; }
+  .kidbtn { border-width: 1.5px; }
+  #idx .grid a { box-shadow: none; border: 1px solid var(--line); }
+  #idx .grid a.on { border-color: var(--accent); }
   /* 私名號：人名、國名、地名、朝代名下面畫一條線，跟課本一樣 */
   .pn { text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 1px; margin: 0 2px; }
   .blank { white-space: nowrap; }
@@ -193,6 +250,7 @@ let WEEKMODE = 'now'; // now＝本週、next＝還沒開始（顯示下一週）
 const WKNAME = { now: '本週', next: '本週', old: '' };
 const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
 const enc = encodeURIComponent;
+const tzg = (w) => `<span class="tzg">${[...w].map((c) => `<em>${esc(c)}</em>`).join('')}</span>`; // 田字格
 const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // 私名號：把這個成語的專有名詞（K[w].名）畫底線。書名號裡面和成語本身不畫；「秦|軍」表示只有後面接「軍」的「秦」才畫
 function pn(s, w) {
@@ -279,7 +337,7 @@ function renderWeek() {
   const ti = (todayDate().getDay() + 6) % 7; // 0 = 星期一
   const isThisWeek = WEEKMODE === 'now';
   const fw = fixWord();
-  $('#week').innerHTML = (fw && !WEEK.includes(fw) ? `<a class="wk fix" href="#${encodeURIComponent(fw)}"><i>補一下</i><b>${esc(fw)}</b><span>${esc(meaning(E[fw]))}</span></a>` : '') + WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
+  $('#week').innerHTML = (fw && !WEEK.includes(fw) ? `<a class="wk fix" href="#${encodeURIComponent(fw)}"><i>補一下</i><b>${tzg(fw)}</b><span>${esc(meaning(E[fw]))}</span></a>` : '') + WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${tzg(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
 }
 
 function search(q) {
