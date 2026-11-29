@@ -298,7 +298,7 @@ function renderEntry(w) {
     h += `<div class="card">`;
     if (e.近.length || extraSyn.length) h += `<div class="lbl" style="color:var(--blue);font-weight:800;font-size:14px">🤝 意思相近</div><div class="links">${e.近.map((n) => chip(n, 'syn')).join('')}${extraSyn.map((n) => chip(n, 'syn')).join('')}</div>`;
     if (e.反.length || extraAnt.length) h += `<div class="lbl" style="color:var(--red);font-weight:800;font-size:14px;margin-top:8px">↔️ 意思相反</div><div class="links">${e.反.map((n) => chip(n, 'ant')).join('')}${extraAnt.map((n) => chip(n, 'ant')).join('')}</div>`;
-    h += `<div class="src">深色字可以點，會跳到那個成語；淡色字是成語典沒有單獨收成條目，所以點不進去。</div></div>`;
+    h += `<div class="src">深色字可以點，會跳到那個成語。</div></div>`;
   }
   h += `<div class="card off"><div class="lbl">📕 教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
