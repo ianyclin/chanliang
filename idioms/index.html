@@ -517,7 +517,7 @@ function renderEntry(w) {
       <div class="say">${pn(k.話, w)}</div>
       ${k.提醒 ? `<div class="tip">${pn(k.提醒, w)}</div>` : ''}
       ${k.故事?.length ? `<div class="lbl">故事</div><ol class="story">${k.故事.map((s) => `<li>${pn(s, w)}</li>`).join('')}</ol>` : ''}
-      ${k.故事?.length === 4 ? `<img class="hide" src="comics/${encodeURIComponent(w)}.jpg" alt="" onload="comicRows(this)" onerror="this.remove()">` : ''}
+      ${k.故事?.length === 4 ? `<img class="hide" src="comics/${encodeURIComponent(w)}.webp" alt="" onload="comicRows(this)" onerror="this.remove()">` : ''}
       ${k.例?.length ? `<div class="lbl">可以這樣用</div>${k.例.map((s) => `<div class="ex">${pn(s, w)}</div>`).join('')}` : ''}</div>`;
   } else {
     h += `<div class="card nokid">這個成語還沒有小學生版。下面是成語典的原文，可以請爸爸媽媽一起看。</div>`;
