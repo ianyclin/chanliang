@@ -71,7 +71,7 @@
   .lk.syn { background: var(--blue-bg); color: var(--blue); }
   .lk.ant { background: var(--red-bg); color: var(--red); }
   .lk.ref { background: #f1ede4; color: #6b5b3e; }
-  .lk.dead { background: #f0f0f0; cursor: default; }
+  .lk.dead { background: #f3f3f3; cursor: default; font-weight: 400; opacity: 0.55; }
   .lk small { font-weight: 400; font-size: 12px; margin-left: 3px; }
   table.cmp { border-collapse: collapse; width: 100%; font-size: 16px; margin: 6px 0; }
   table.cmp th, table.cmp td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; }
@@ -84,6 +84,21 @@
   .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   footer { margin-top: 30px; font-size: 13px; color: var(--muted); line-height: 1.6; }
   .hide { display: none !important; }
+  .quizbtn { display: inline-block; margin: 10px 4px 0; padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 800; text-decoration: none; box-shadow: var(--shadow); }
+  #quiz .qhead { display: flex; justify-content: space-between; color: var(--muted); font-size: 15px; margin: 4px 2px 10px; }
+  #quiz .qtype { font-size: 14px; font-weight: 800; color: var(--accent-ink); letter-spacing: 1px; }
+  #quiz .qtext { font-size: 22px; font-weight: 700; margin: 6px 0 14px; line-height: 1.7; }
+  #quiz .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #quiz .opt { border: 2px solid var(--line); background: #fff; border-radius: 16px; padding: 14px 10px; font-size: 22px; font-weight: 800; letter-spacing: 2px; cursor: pointer; font-family: inherit; color: var(--ink); }
+  #quiz .opt.right { border-color: var(--kid); background: var(--kid-bg); color: var(--kid); }
+  #quiz .opt.wrong { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+  #quiz .chars { display: flex; gap: 10px; justify-content: center; margin: 8px 0 4px; }
+  #quiz .chars .opt { width: 72px; height: 72px; padding: 0; font-size: 38px; letter-spacing: 0; }
+  #quiz .fb { margin-top: 14px; padding: 12px 14px; border-radius: 14px; font-size: 18px; }
+  #quiz .fb.ok { background: var(--kid-bg); color: var(--kid); }
+  #quiz .fb.no { background: var(--red-bg); color: var(--ink); }
+  #quiz .next { margin-top: 14px; width: 100%; border: 0; border-radius: 999px; padding: 12px; font-size: 19px; font-weight: 800; background: var(--accent); color: #fff; cursor: pointer; font-family: inherit; }
+  @media (max-width: 420px) { #quiz .opt { font-size: 19px; } #quiz .chars .opt { width: 60px; height: 60px; font-size: 32px; } }
   .rows { margin: 6px 0 10px; }
   .srow { display: flex; gap: 14px; align-items: center; background: #fff; border-radius: 16px; padding: 10px; margin-bottom: 10px; }
   .srow .pic { flex: 0 0 46%; max-width: 300px; aspect-ratio: 1; border-radius: 12px; background-repeat: no-repeat; background-size: 200% 200%; box-shadow: var(--shadow); }
@@ -105,6 +120,7 @@
       <h2 id="weekTitle">⭐ 本週成語</h2>
       <div class="week" id="week"></div>
       <div class="hint">週末作文挑一個用進去！</div>
+      <a class="quizbtn" href="#quiz">🎯 小測驗（10 題）</a>
     </div>
     <h2>🔎 找成語</h2>
     <div class="search"><input id="q" type="search" placeholder="打字、注音或意思都可以" autocomplete="off"></div>
@@ -117,6 +133,7 @@
   </div>
 
   <div id="entry" class="hide"></div>
+  <div id="quiz" class="hide"></div>
 
   <footer>
     紅框內容引用自教育部《成語典》（<a href="https://dict.idioms.moe.edu.tw/" target="_blank" rel="noopener">dict.idioms.moe.edu.tw</a>，資料版本 <span id="dver"></span>），依「創用CC 姓名標示－禁止改作 3.0 臺灣」授權原文照錄。<br>
@@ -129,6 +146,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TONES = /[ˊˇˋ˙\s　]/g;
 let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BACK = {}, filter = 'all';
+let PREVWEEKS = [], TYPO = {}; // 前兩週的成語、錯字題資料
 
 function parseCSV(t) {
   const rows = t.replace(/^﻿/, '').trim().split(/\r?\n/).map((l) => l.split(','));
@@ -150,6 +168,7 @@ async function load() {
     fetch('../data/成語週.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => ''),
     fetch('../data/成語課本.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => ''),
   ]);
+  const typoTxt = await fetch('../data/成語錯字.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
   d.entries.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)); // 照注音排，上一個／下一個比較好找
   D = d; K = k; ALIAS = d.alias;
   d.entries.forEach((e) => { E[e.w] = e; });
@@ -171,6 +190,9 @@ async function load() {
     if (next) { cur = next; $('#weekTitle').textContent = `⭐ 下週成語（${next.slice(5).replace('-', '/')} 起）`; }
   }
   WEEK = rows.filter((r) => r['週一'] === cur).map((r) => resolve(r['成語'])).filter(Boolean);
+  const prevMondays = [...new Set(rows.map((r) => r['週一']))].sort().filter((m) => cur && m < cur).slice(-2);
+  PREVWEEKS = rows.filter((r) => prevMondays.includes(r['週一'])).map((r) => resolve(r['成語'])).filter((w) => w && !WEEK.includes(w));
+  parseCSV(typoTxt).forEach((r) => { const w = resolve(r['成語']), i = Number(r['位置']) - 1; if (w && [...w][i] === r['正字'] && r['錯字']) (TYPO[w] ||= []).push({ i, bad: r['錯字'] }); });
   $('#dver').textContent = d.version;
   renderWeek(); renderList(); route();
 }
@@ -276,7 +298,7 @@ function renderEntry(w) {
     h += `<div class="card">`;
     if (e.近.length || extraSyn.length) h += `<div class="lbl" style="color:var(--blue);font-weight:800;font-size:14px">🤝 意思相近</div><div class="links">${e.近.map((n) => chip(n, 'syn')).join('')}${extraSyn.map((n) => chip(n, 'syn')).join('')}</div>`;
     if (e.反.length || extraAnt.length) h += `<div class="lbl" style="color:var(--red);font-weight:800;font-size:14px;margin-top:8px">↔️ 意思相反</div><div class="links">${e.反.map((n) => chip(n, 'ant')).join('')}${extraAnt.map((n) => chip(n, 'ant')).join('')}</div>`;
-    h += `<div class="src">有底色的可以點，會跳到那個成語；灰底的是成語典沒有單獨收成條目，所以點不進去。</div></div>`;
+    h += `<div class="src">深色字可以點，會跳到那個成語；淡色字是成語典沒有單獨收成條目，所以點不進去。</div></div>`;
   }
   h += `<div class="card off"><div class="lbl">📕 教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
@@ -300,9 +322,84 @@ function renderEntry(w) {
   $('#entry').innerHTML = h;
 }
 
+
+// ===== 小測驗：題目從本週 7 個出，再加前兩週和之前答錯的 =====
+const QKEY = 'idiomQuizWrong';
+function qWrong() { try { return JSON.parse(localStorage.getItem(QKEY) || '{}'); } catch (e) { return {}; } }
+function qSaveWrong(o) { try { localStorage.setItem(QKEY, JSON.stringify(o)); } catch (e) { /* 存不了就算了 */ } }
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+let Q = null;
+function qExamples(w) { return (K[w]?.例 || []).filter((s) => s.includes(w)); }
+function qTypes(w) { const t = ['mean']; if (qExamples(w).length) t.push('fill'); if (TYPO[w]) t.push('typo'); return t; }
+function makeQuestion(w, type, pool) {
+  const others = shuffle(pool.filter((x) => x !== w)).slice(0, 3);
+  if (type === 'typo') {
+    const t = shuffle(TYPO[w])[0], chars = [...w]; chars[t.i] = t.bad;
+    return { w, type, chars, ans: t.i };
+  }
+  const opts = shuffle([w, ...others]);
+  if (type === 'fill') return { w, type, text: shuffle(qExamples(w))[0].split(w).join('＿＿＿＿'), opts };
+  return { w, type, text: K[w]?.話 || meaning(E[w]), opts };
+}
+function startQuiz() {
+  if (!WEEK.length) { $('#quiz').innerHTML = '<div class="card">這週還沒有排成語，沒辦法出題。</div>'; return; }
+  const wrong = qWrong();
+  const extra = shuffle([...new Set([...Object.keys(wrong).map(resolve).filter(Boolean), ...PREVWEEKS])].filter((w) => !WEEK.includes(w)));
+  let targets = shuffle(WEEK).concat(extra.slice(0, 10 - WEEK.length));
+  while (targets.length < 10) targets.push(shuffle(WEEK)[0]);
+  targets = shuffle(targets.slice(0, 10));
+  const pool = [...new Set([...WEEK, ...PREVWEEKS])];
+  if (pool.length < 4) pool.push(...shuffle(D.entries.filter((e) => K[e.w]).map((e) => e.w)).slice(0, 4 - pool.length));
+  const used = { mean: 0, fill: 0, typo: 0 };
+  const qs = targets.map((w) => { const ts = qTypes(w).sort((a, b) => used[a] - used[b] || Math.random() - 0.5); used[ts[0]]++; return makeQuestion(w, ts[0], pool); });
+  Q = { qs, i: 0, firstTry: {}, missed: new Set(), requeued: new Set(), total: qs.length };
+  renderQ();
+}
+const QLABEL = { mean: '看意思，選成語', fill: '句子裡應該填哪個成語？', typo: '哪一個字寫錯了？點它！' };
+function renderQ() {
+  const q = Q.qs[Q.i];
+  if (!q) return renderQEnd();
+  let body = '';
+  if (q.type === 'typo') body = `<div class="qtext" style="text-align:center;font-size:18px;font-weight:400">${esc(K[q.w]?.話 || '')}</div><div class="chars">${q.chars.map((c, i) => `<button class="opt" data-i="${i}">${esc(c)}</button>`).join('')}</div>`;
+  else body = `<div class="qtext">${esc(q.text)}</div><div class="opts">${q.opts.map((o) => `<button class="opt" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  $('#quiz').innerHTML = `<h1>🎯 小測驗</h1><div class="qhead"><span>第 ${Math.min(Q.i + 1, Q.total)} 題／共 ${Q.total} 題${Q.i >= Q.total ? '（再練一次）' : ''}</span><span>${WEEK.includes(q.w) ? '本週' : '複習'}</span></div>
+    <div class="card"><div class="qtype">${QLABEL[q.type]}</div>${body}<div id="fb"></div></div>`;
+  $('#quiz').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => answerQ(b)));
+}
+function answerQ(btn) {
+  const q = Q.qs[Q.i]; if (q.done) return; q.done = true;
+  const ok = q.type === 'typo' ? Number(btn.dataset.i) === q.ans : btn.dataset.w === q.w;
+  const btns = [...$('#quiz').querySelectorAll('.opt')];
+  btns.forEach((b) => { if (q.type === 'typo' ? Number(b.dataset.i) === q.ans : b.dataset.w === q.w) b.classList.add('right'); });
+  if (!ok) btn.classList.add('wrong');
+  if (!(q.w in Q.firstTry)) Q.firstTry[q.w] = ok;
+  const wrong = qWrong();
+  if (ok) { if (wrong[q.w]) { wrong[q.w]--; if (wrong[q.w] <= 0) delete wrong[q.w]; } }
+  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); Q.qs.push(makeQuestion(q.w, q.type === 'typo' ? 'typo' : 'mean', [...new Set([...WEEK, ...PREVWEEKS])])); } }
+  qSaveWrong(wrong);
+  const fix = q.type === 'typo' ? `正確寫法是「${esc(q.w)}」，「${esc(q.chars[q.ans])}」要寫成「${esc([...q.w][q.ans])}」。` : `答案是「${esc(q.w)}」：${esc(K[q.w]?.話 || '')}`;
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : '再想想看～'} ${ok && q.type !== 'typo' ? '' : fix}${ok ? '' : ` <a href="#${encodeURIComponent(q.w)}">看漫畫</a>`}</div>
+    <button class="next">${Q.i + 1 < Q.qs.length ? '下一題' : '看結果'}</button>`;
+  $('#fb .next').addEventListener('click', () => { Q.i++; renderQ(); window.scrollTo(0, 0); });
+}
+function renderQEnd() {
+  const weekOk = WEEK.filter((w) => Q.firstTry[w] === true).length, weekAsked = WEEK.filter((w) => w in Q.firstTry).length;
+  const miss = [...Q.missed];
+  $('#quiz').innerHTML = `<h1>🎯 小測驗</h1><div class="card" style="text-align:center">
+    <div style="font-size:24px;font-weight:800;margin:6px 0">本週 ${weekAsked} 個成語，一次就答對 ${weekOk} 個${weekOk === weekAsked ? ' 🎉' : ''}</div>
+    ${miss.length ? `<div class="hint">要再看一下的：</div><div class="links" style="justify-content:center">${miss.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div><div class="hint">答錯的下次小測驗會再出現。</div>` : '<div class="hint">全部都會了！</div>'}
+    <button class="next" id="again">再測一次</button></div>`;
+  $('#again').addEventListener('click', () => { startQuiz(); window.scrollTo(0, 0); });
+}
+
 function route() {
   const w = decodeURIComponent(location.hash.slice(1));
   const r = resolve(w);
+  $('#quiz').classList.add('hide');
+  if (w === 'quiz') {
+    $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#quiz').classList.remove('hide');
+    startQuiz(); document.title = '成語小測驗'; window.scrollTo(0, 0); return;
+  }
   if (r) {
     $('#home').classList.add('hide'); $('#entry').classList.remove('hide');
     renderEntry(r); document.title = `${r}｜展諒的成語`; window.scrollTo(0, 0);
