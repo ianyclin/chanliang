@@ -43,6 +43,7 @@
   .badge { font-size: 12px; border-radius: 8px; padding: 1px 7px; font-weight: 700; white-space: nowrap; }
   .b-kid { background: var(--kid-bg); color: var(--kid); }
   .b-week { background: #ffe3cc; color: var(--accent-ink); }
+  .b-book { background: #e3f1dc; color: #2f5d1f; }
 
   /* 單一成語 */
   .word { display: flex; flex-wrap: wrap; gap: 4px 10px; margin: 8px 0 4px; }
@@ -138,7 +139,9 @@
   <footer>
     紅框內容出處：中華民國教育部（Ministry of Education, R.O.C.）。《成語典》（版本編號：<span id="dver"></span>）網址：<a href="http://dict.idioms.moe.edu.tw/" target="_blank" rel="noopener">http://dict.idioms.moe.edu.tw/</a><br>
     依<a href="http://creativecommons.org/licenses/by-nd/3.0/tw/legalcode" target="_blank" rel="noopener">「創用CC－姓名標示－禁止改作 臺灣3.0版授權條款」</a>原文照錄，未做修改。<a href="成語典公眾授權使用說明.pdf" target="_blank">《成語典》公眾授權使用說明</a><br>
-    綠框「小學生版」是家長和 Claude 自己寫的說明，不是成語典的內容。<br>
+    「課本語詞」是國語課本裡、成語典沒有收的四字詞，紅框內容出處：中華民國教育部（Ministry of Education, R.O.C.）。《國語辭典簡編本》（版本編號：2014_20260929）網址：<a href="http://dict.concised.moe.edu.tw/" target="_blank" rel="noopener">http://dict.concised.moe.edu.tw/</a>，同樣依上面的授權條款原文照錄。<a href="國語辭典簡編本公眾授權使用說明.pdf" target="_blank">《國語辭典簡編本》公眾授權使用說明</a><br>
+    課本語詞名單整理自教育部「教育百科」生字詞彙表。<br>
+    綠框「小學生版」是家長和 Claude 自己寫的說明，不是成語典或國語辭典的內容。<br>
     四格漫畫是用 AI（ChatGPT）畫的。
   </footer>
 </div>
@@ -164,12 +167,20 @@ function ymd(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart
 
 async function load() {
   const bust = 'v=' + Date.now();
-  const [d, k, wk, bk] = await Promise.all([
+  const [d, k, wk, bk, tb] = await Promise.all([
     fetch('data.json').then((r) => r.json()),
     fetch('kids.json?' + bust).then((r) => r.json()).catch(() => ({})),
     fetch('../data/成語週.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => ''),
     fetch('../data/成語課本.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => ''),
+    fetch('textbook.json?' + bust).then((r) => r.json()).catch(() => ({})),
   ]);
+  // 課本語詞：成語典沒收、課本有的四字詞，用同樣的頁面顯示（沒有成語典原文）
+  const have = new Set(d.entries.map((e) => e.w));
+  for (const [w, t] of Object.entries(tb)) {
+    if (have.has(w)) continue;
+    d.entries.push({ w, zy: t.zy, py: t.py, k: t.zy.split('（變）')[0].replace(/[ˊˇˋ˙　\s]/g, ''), 釋: '', 用: [], 近: t.簡?.近 || [], 反: t.簡?.反 || [], 參: [], 辨例: [], 形音: '', 同: '', 異: '', 典: '', tb: t });
+    k[w] = { 話: t.話, 故事: t.故事, 例: t.例, 畫: t.畫 };
+  }
   const typoTxt = await fetch('../data/成語錯字.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
   d.entries.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)); // 照注音排，上一個／下一個比較好找
   D = d; K = k; ALIAS = d.alias;
@@ -181,7 +192,7 @@ async function load() {
       (BACK[t] ||= { 近: new Set(), 反: new Set() })[key].add(e.w);
     }
   });
-  parseCSV(bk).forEach((r) => { const w = resolve(r['成語']); if (w) BOOK[w] = `${r['冊別'] || ''} ${r['課次'] || ''}`.trim(); });
+  parseCSV(bk).forEach((r) => { const w = resolve(r['成語典主條'] || r['語詞']); if (w) (BOOK[w] ||= []).push(`${r['版本']}${r['冊別']}第${r['課次']}課`); });
   // 本週：週一日期 <= 今天 的最後一週，且在 7 天內
   const t = todayDate(), rows = parseCSV(wk).filter((r) => r['週一'] && r['成語']);
   const mondays = [...new Set(rows.map((r) => r['週一']))].sort().filter((m) => new Date(m + 'T00:00:00') <= t);
@@ -237,12 +248,13 @@ function search(q) {
 function renderList() {
   const q = $('#q').value, res = search(q);
   if (!q.trim() && filter === 'all') {
-    $('#count').textContent = `成語典的主要成語共 ${D.entries.length} 個，每一個都有小學生版。`;
+    const ntb = D.entries.filter((e) => e.tb).length;
+    $('#count').textContent = `成語典的主要成語 ${D.entries.length - ntb} 個，加上課本語詞 ${ntb} 個，每一個都有小學生版。`;
     $('#list').innerHTML = ''; $('#list').classList.add('hide'); return;
   }
   $('#list').classList.remove('hide');
   $('#count').textContent = res.length ? `找到 ${res.length} 個${res.length > 80 ? '，先列前 80 個' : ''}` : '找不到，換個字試試看';
-  $('#list').innerHTML = res.slice(0, 80).map((e) => `<a class="row" href="#${encodeURIComponent(e.w)}"><span class="w">${esc(e.w)}</span>${WEEK.includes(e.w) ? '<span class="badge b-week">本週</span>' : ''}<span class="m">${esc(meaning(e))}</span></a>`).join('');
+  $('#list').innerHTML = res.slice(0, 80).map((e) => `<a class="row" href="#${encodeURIComponent(e.w)}"><span class="w">${esc(e.w)}</span>${WEEK.includes(e.w) ? '<span class="badge b-week">本週</span>' : ''}${e.tb ? '<span class="badge b-book">課本</span>' : ''}<span class="m">${esc(meaning(e))}</span></a>`).join('');
 }
 
 function chip(n, cls) {
@@ -284,7 +296,7 @@ function renderEntry(w) {
   const extraSyn = [...back.近].filter((x) => !e.近.some((n) => resolve(n) === x));
   const extraAnt = [...back.反].filter((x) => !e.反.some((n) => resolve(n) === x));
   const idx = D.entries.indexOf(e), prev = D.entries[idx - 1], next = D.entries[idx + 1];
-  let h = `${wordHTML(e)}<div class="links">${WEEK.includes(w) ? '<span class="badge b-week">本週成語</span>' : ''}${BOOK[w] ? `<span class="badge b-week">課本：${esc(BOOK[w])}</span>` : ''}</div>`;
+  let h = `${wordHTML(e)}<div class="links">${WEEK.includes(w) ? '<span class="badge b-week">本週成語</span>' : ''}${e.tb ? '<span class="badge b-book">課本語詞</span>' : ''}${BOOK[w] ? `<span class="badge b-book">課本：${esc(BOOK[w].join('、'))}</span>` : ''}</div>`;
   if (k) {
     h += `<div class="card kid"><div class="lbl">🌱 小學生版</div>
       <div class="say">${esc(k.話)}</div>
@@ -301,6 +313,13 @@ function renderEntry(w) {
     if (e.近.length || extraSyn.length) h += `<div class="lbl" style="color:var(--blue);font-weight:800;font-size:14px">🤝 意思相近</div><div class="links">${e.近.map((n) => chip(n, 'syn')).join('')}${extraSyn.map((n) => chip(n, 'syn')).join('')}</div>`;
     if (e.反.length || extraAnt.length) h += `<div class="lbl" style="color:var(--red);font-weight:800;font-size:14px;margin-top:8px">↔️ 意思相反</div><div class="links">${e.反.map((n) => chip(n, 'ant')).join('')}${extraAnt.map((n) => chip(n, 'ant')).join('')}</div>`;
     h += `<div class="src">深色字可以點，會跳到那個成語。</div></div>`;
+  }
+  if (e.tb) {
+    h += e.tb.簡 ? `<div class="card off"><div class="lbl">📕 教育部《國語辭典簡編本》原文</div><h3>釋義</h3><div>${esc(e.tb.簡.釋).replace(/\n/g, '<br>')}</div>
+      <p class="src">這是課本裡的四字詞，教育部《成語典》沒有收，所以這裡放國語辭典的解釋。<a href="https://dict.concised.moe.edu.tw/search.jsp?word=${encodeURIComponent(w)}" target="_blank" rel="noopener">在國語辭典打開「${esc(w)}」</a></p></div>`
+      : `<div class="card off"><p class="src">這是課本裡的四字詞，教育部《成語典》和《國語辭典簡編本》都沒有收。上面的注音是我們自己標的。</p></div>`;
+    h += `<div class="nav">${prev ? `<a class="back" href="#${encodeURIComponent(prev.w)}">← ${esc(prev.w)}</a>` : '<span></span>'}${next ? `<a class="back" href="#${encodeURIComponent(next.w)}">${esc(next.w)} →</a>` : ''}</div>`;
+    $('#entry').innerHTML = h; return;
   }
   h += `<div class="card off"><div class="lbl">📕 教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
@@ -347,12 +366,18 @@ function startQuiz() {
   if (!WEEK.length) { $('#quiz').innerHTML = '<div class="card">這週還沒有排成語，沒辦法出題。</div>'; return; }
   const wrong = qWrong();
   const extra = shuffle([...new Set([...Object.keys(wrong).map(resolve).filter(Boolean), ...PREVWEEKS])].filter((w) => !WEEK.includes(w)));
-  let targets = shuffle(WEEK).concat(extra.slice(0, 10 - WEEK.length));
-  targets = shuffle(targets.slice(0, 10));
+  const targets = shuffle(WEEK).concat(extra.slice(0, 10 - WEEK.length)).slice(0, 10);
   const pool = [...new Set([...WEEK, ...PREVWEEKS])];
   if (pool.length < 4) pool.push(...shuffle(D.entries.filter((e) => K[e.w]).map((e) => e.w)).slice(0, 4 - pool.length));
-  const used = { mean: 0, fill: 0, typo: 0 };
-  const qs = targets.map((w) => { const ts = qTypes(w).sort((a, b) => used[a] - used[b] || Math.random() - 0.5); used[ts[0]]++; return makeQuestion(w, ts[0], pool); });
+  // 每個成語先出一題；不滿 10 題時，同一個成語可以再出，但一定換題型（同成語＋同題型不會出兩次）
+  const used = { mean: 0, fill: 0, typo: 0 }, picked = [], has = new Set();
+  const pick = (w) => { const ts = qTypes(w).filter((t) => !has.has(w + t)).sort((a, b) => used[a] - used[b] || Math.random() - 0.5); if (!ts.length) return false; used[ts[0]]++; has.add(w + ts[0]); picked.push([w, ts[0]]); return true; };
+  targets.forEach(pick);
+  for (let round = 0; picked.length < 10 && round < 3; round++) for (const w of shuffle(WEEK)) { if (picked.length >= 10) break; pick(w); }
+  // 打散，盡量不讓同一個成語連著出
+  let order = shuffle(picked);
+  for (let tries = 0; tries < 50 && order.some((x, i) => i && x[0] === order[i - 1][0]); tries++) order = shuffle(picked);
+  const qs = order.map(([w, t]) => makeQuestion(w, t, pool));
   Q = { qs, i: 0, firstTry: {}, missed: new Set(), requeued: new Set(), total: qs.length };
   renderQ();
 }
@@ -376,7 +401,7 @@ function answerQ(btn) {
   if (!(q.w in Q.firstTry)) Q.firstTry[q.w] = ok;
   const wrong = qWrong();
   if (ok) { if (wrong[q.w]) { wrong[q.w]--; if (wrong[q.w] <= 0) delete wrong[q.w]; } }
-  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); const alt = qTypes(q.w).filter((t) => t !== q.type); Q.qs.push(makeQuestion(q.w, alt.length ? shuffle(alt)[0] : q.type, [...new Set([...WEEK, ...PREVWEEKS])])); } }
+  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); const done = Q.qs.filter((x) => x.w === q.w).map((x) => x.type), fresh = qTypes(q.w).filter((t) => !done.includes(t)), alt = fresh.length ? fresh : qTypes(q.w).filter((t) => t !== q.type); Q.qs.push(makeQuestion(q.w, alt.length ? shuffle(alt)[0] : q.type, [...new Set([...WEEK, ...PREVWEEKS])])); } }
   qSaveWrong(wrong);
   const fix = q.type === 'typo' ? `正確寫法是「${esc(q.w)}」，「${esc(q.chars[q.ans])}」要寫成「${esc([...q.w][q.ans])}」。` : `答案是「${esc(q.w)}」：${esc(K[q.w]?.話 || '')}`;
   $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : '再想想看～'} ${ok && q.type !== 'typo' ? '' : fix}${ok ? '' : ` <a href="#${encodeURIComponent(q.w)}">看漫畫</a>`}</div>
