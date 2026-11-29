@@ -91,6 +91,7 @@
   summary { cursor: pointer; font-weight: 700; color: var(--red); font-size: 17px; }
   .src { font-size: 14px; color: var(--muted); }
   .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
+  .nav.top { margin: 0 0 10px; font-size: .92em; }
   footer { margin-top: 30px; font-size: 13px; color: var(--muted); line-height: 1.6; }
   footer summary { color: var(--accent-ink); font-size: 15px; font-weight: 800; }
   footer .aboutTxt { margin: 8px 0 10px; }
@@ -554,7 +555,7 @@ function renderEntry(w) {
     h += e.tb.簡 ? `<div class="card off"><div class="lbl">教育部《國語辭典簡編本》原文</div><h3>釋義</h3><div>${esc(e.tb.簡.釋).replace(/\n/g, '<br>')}</div>
       <p class="src">這是課本裡的四字詞，教育部《成語典》沒有收，所以這裡放國語辭典的解釋。<a href="https://dict.concised.moe.edu.tw/search.jsp?word=${encodeURIComponent(w)}" target="_blank" rel="noopener">在國語辭典打開「${esc(w)}」</a></p></div>`
       : `<div class="card off"><p class="src">這是課本裡的四字詞，教育部《成語典》和《國語辭典簡編本》都沒有收。上面的注音是我們自己標的。</p></div>`;
-    $('#entry').innerHTML = h + navHTML(w); favHook(w); return;
+    $('#entry').innerHTML = navHTML(w, 1) + h + navHTML(w); favHook(w); return;
   }
   h += `<div class="card off"><div class="lbl">教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
@@ -574,7 +575,7 @@ function renderEntry(w) {
   if (e.參.length) h += `<h3>也可以說成</h3><div class="links">${e.參.map((n) => `<span class="lk ref">${esc(n)}</span>`).join('')}</div>`;
   if (e.典) h += `<details><summary>典故原文（給大人看）</summary><div class="src" style="margin:6px 0">出處：${esc(e.源.replace(/[＃※#*\d]/g, ' ').trim())}</div><div>${linkify(e.典)}</div></details>`;
   h += `<p class="src">原始條目：<a href="https://dict.idioms.moe.edu.tw/idiomView.jsp?ID=${e.id}" target="_blank" rel="noopener">在成語典打開「${esc(e.w)}」</a></p></div>`;
-  $('#entry').innerHTML = h + navHTML(w); favHook(w);
+  $('#entry').innerHTML = navHTML(w, 1) + h + navHTML(w); favHook(w);
 }
 function favHook(w) { // 收藏：每個小朋友自己的，新收藏的排前面
   $('#sayBtn')?.addEventListener('click', () => sayStory(w));
@@ -602,12 +603,19 @@ function sayStory(w) {
   });
   if (b) { b.classList.add('on'); b.textContent = '停止'; }
 }
+// 換上一個、下一個成語：鍵盤左右鍵，或在成語頁左右滑
+function navGo(dir) { const a = document.querySelectorAll('#entry .nav:not(.top) a.back'); if (!a.length) return; const t = [...a].find((x) => (dir < 0 ? x.textContent.startsWith('←') : x.textContent.endsWith('→'))); if (t) location.hash = t.getAttribute('href'); }
+document.addEventListener('keydown', (e) => { if (!$('#entry') || $('#entry').offsetParent === null || /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) return; if (e.key === 'ArrowLeft') navGo(-1); if (e.key === 'ArrowRight') navGo(1); });
+let tx0 = null, ty0 = 0;
+document.addEventListener('touchstart', (e) => { if (!e.target.closest('#entry') || e.target.closest('img,.comic,select,input')) { tx0 = null; return; } tx0 = e.touches[0].clientX; ty0 = e.touches[0].clientY; }, { passive: true });
+document.addEventListener('touchend', (e) => { if (tx0 === null) return; const dx = e.changedTouches[0].clientX - tx0, dy = e.changedTouches[0].clientY - ty0; tx0 = null; if (Math.abs(dx) > 80 && Math.abs(dx) > 2 * Math.abs(dy)) navGo(dx > 0 ? -1 : 1); }, { passive: true });
 window.addEventListener('hashchange', () => { try { window.speechSynthesis?.cancel(); } catch (e) { /* 沒有語音就算了 */ } });
-function navHTML(w) { // 本週成語：上一個、下一個照星期排；其他的照注音排
-  const wi = WEEK.indexOf(w), day = (i) => (WEEK.length === 7 ? DAYS[i] + ' ' : '');
+function navHTML(w, top) { // 本週成語（含課本附加的）：上一個、下一個照星期排；其他的照注音排。上面、下面各放一組
+  const WK = WEEK.concat(WEEKX.filter((x) => !WEEK.includes(x)));
+  const wi = WK.indexOf(w), day = (i) => (WEEK.length === 7 && i < 7 ? DAYS[i] + ' ' : '');
   const idx = D.entries.indexOf(E[w]);
-  const [p, n, pl, nl] = wi >= 0 ? [WEEK[wi - 1], WEEK[wi + 1], day(wi - 1), day(wi + 1)] : [D.entries[idx - 1]?.w, D.entries[idx + 1]?.w, '', ''];
-  return `<div class="nav">${p ? `<a class="back" href="#${enc(p)}">← ${pl}${esc(p)}</a>` : '<span></span>'}${n ? `<a class="back" href="#${enc(n)}">${nl}${esc(n)} →</a>` : ''}</div>`;
+  const [p, n, pl, nl] = wi >= 0 ? [WK[wi - 1], WK[wi + 1], day(wi - 1), day(wi + 1)] : [D.entries[idx - 1]?.w, D.entries[idx + 1]?.w, '', ''];
+  return `<div class="nav${top ? ' top' : ''}">${p ? `<a class="back" href="#${enc(p)}">← ${pl}${esc(p)}</a>` : '<span></span>'}${n ? `<a class="back" href="#${enc(n)}">${nl}${esc(n)} →</a>` : ''}</div>`;
 }
 
 
