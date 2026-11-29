@@ -6,7 +6,8 @@ def clean(s):
     s = str(s).replace('_x000D_', '').replace('\r', '')
     return re.sub(r'\n{2,}', '\n', s).strip()
 def split_names(s):
-    return [x.strip() for x in re.split(r'[、，,]', clean(s)) if x.strip()]
+    # 成語典多義的條目會把各義的近義、反義接在一起，同一個成語會重複，這裡去掉重複（保留順序）
+    return list(dict.fromkeys(x.strip() for x in re.split(r'[、，,]', clean(s)) if x.strip()))
 mains = [d for d in data if d['主條成語／非主條成語'] == '主條成語']
 mainset = {d['成語'] for d in mains}
 alias = {}
