@@ -364,12 +364,13 @@ function search(q) {
 }
 // ===== 索引：照注音第一個音、主題（動物、數字…）、課本冊別找成語 =====
 const ZYHEAD = 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㄧㄨㄩ';
-const TOPICS = { // 字在成語裡就算（少數不是那個意思，例如「馬上」不是成語所以不會出現）
-  '動物': '龍虎牛馬羊豬狗犬雞鳥魚蛇鼠兔猴猿象狼狐鹿蛙鶴雁燕雀鷹熊豹貓蝦蟹龜蚌鷸蟻蜂蝶蠶鳳麟驢騾鴨鵝蟲鯉鵬駒鶯蛟獅貂狸',
-  '數字': '一二三四五六七八九十百千萬兩',
-  '顏色': '紅黃藍綠白黑青紫赤朱翠',
-  '身體': '頭手腳足口眼目耳心鼻眉面臉牙齒舌髮腹肝膽骨背肩指掌拳膝唇',
-  '大自然': '山水河海江湖天地日月星雲風雨雪花草木樹林石火冰霜雷',
+const TOPICS = { // 主題 → 小分類 → 算在裡面的字（字在成語裡就算）
+  動物: { 龍: '龍蛟', 老虎: '虎', 獅子和豹: '獅豹', 馬: '馬駒驢騾', 牛: '牛', 羊: '羊', 豬: '豬', 狗: '狗犬', 貓: '貓', 老鼠: '鼠', 兔子: '兔', 猴子: '猴猿', 大象: '象', 狼: '狼豺', 狐狸: '狐狸貂', 鹿: '鹿', 熊: '熊', 蛇: '蛇',
+    鳥類: '鳥雞鶴雁燕雀鷹鳳鵬鶯鷸鴨鵝', 魚和水裡的動物: '魚鯉蝦蟹龜蚌蛙', 蟲: '蟲蟻蜂蝶蠶', 麒麟: '麟' },
+  數字: { 一: '一', 二和兩: '二兩', 三: '三', 四: '四', 五: '五', 六: '六', 七: '七', 八: '八', 九: '九', 十: '十', 百: '百', 千: '千', 萬: '萬' },
+  顏色: { 紅: '紅赤朱', 黃: '黃', 綠: '綠翠', 藍和青: '藍青', 白: '白', 黑: '黑', 紫: '紫' },
+  身體: { 頭和臉: '頭面臉', 眼睛和眉毛: '眼目眉', 耳朵: '耳', 鼻子: '鼻', 嘴巴和牙齒: '口唇舌牙齒', 頭髮: '髮', 手: '手指掌拳', 腳: '腳足膝', 肩膀和背: '肩背', 心: '心', 肚子裡: '腹肝膽', 骨頭: '骨' },
+  大自然: { 天空: '天日月星雲', 天氣: '風雨雪霜冰雷', 山和石頭: '山石', 水: '水河江湖海', 花草樹木: '花草木樹林', 火: '火', 土地: '地' },
 };
 function idxRow(e, tag) { return `<a class="row" href="#${enc(e.w)}"><span class="w">${esc(e.w)}</span>${tag ? `<span class="badge b-book">${esc(tag)}</span>` : ''}<span class="m">${esc(meaning(e))}</span></a>`; }
 const CN = '零一二三四五六';
@@ -379,7 +380,7 @@ function renderIndex(key) {
   const groups = { 注音: {}, 主題: {}, 課本: {} };
   const add = (k, v, s, item) => { ((groups[k][v] ||= {})[s] ||= []).push(item); };
   for (const e of D.entries) { const h = e.k[0], syl = e.zy.replace(/（[^）]*）/g, '').trim().split(/[　\s]+/)[0].replace(/[ˊˇˋ˙]/g, ''); if (ZYHEAD.includes(h)) add('注音', h, syl, { e }); } // 第二層：第一個字的音（不分聲調）
-  for (const [t, cs] of Object.entries(TOPICS)) for (const c of cs) for (const e of D.entries) if (e.w.includes(c)) add('主題', t, c, { e });
+  for (const [t, subs] of Object.entries(TOPICS)) for (const [n, cs] of Object.entries(subs)) for (const e of D.entries) if ([...cs].some((c) => e.w.includes(c))) add('主題', t, n, { e });
   const semKey = (x) => x.replace('上', '1').replace('下', '2');
   const seen = new Set();
   [...BOOKROWS].sort((a, b) => semKey(a['冊別']).localeCompare(semKey(b['冊別'])) || Number(a['課次']) - Number(b['課次'])).forEach((r) => {
@@ -402,7 +403,7 @@ function renderIndex(key) {
     if (sub && g[sub]) h += `<div class="hint"><a href="#index/${enc(kind + '/' + val)}">看全部 ${esc(val)}</a></div>`;
     const card = (xs) => `<div class="card list" style="padding:0">${xs.map((x) => idxRow(x.e, x.tag || (x.e.tb ? '課本' : ''))).join('')}</div>`;
     if (kind === '課本') h += subs.map((n) => `<h2>${esc(n)}</h2>${card(g[n])}`).join(''); // 課本：照年級學期分段
-    else if (sub && g[sub]) h += `<h2>${esc(kind === '主題' ? `有「${sub}」的` : `第一個字念「${sub}」的`)}</h2>${card(g[sub])}`;
+    else if (sub && g[sub]) h += `<h2>${esc(kind === '主題' ? sub : `第一個字念「${sub}」的`)}</h2>${kind === '主題' ? `<div class="hint">成語裡有${esc([...TOPICS[val][sub]].join('、'))}的</div>` : ''}${card(g[sub])}`;
     else { const u = new Map(); subs.forEach((n) => g[n].forEach((x) => u.set(x.e.w, x))); h += `<div class="hint">點上面的${kind === '注音' ? '音' : '字'}可以只看那一組。</div>${card([...u.values()].sort((a, b) => D.entries.indexOf(a.e) - D.entries.indexOf(b.e)))}`; }
   } else h += '<div class="hint">點上面的按鈕，下面就會列出成語。</div>';
   $('#idx').innerHTML = h;
