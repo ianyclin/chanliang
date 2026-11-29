@@ -87,6 +87,8 @@
   .src { font-size: 14px; color: var(--muted); }
   .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   footer { margin-top: 30px; font-size: 13px; color: var(--muted); line-height: 1.6; }
+  footer summary { color: var(--accent-ink); font-size: 15px; font-weight: 800; }
+  footer .aboutTxt { margin: 8px 0 10px; }
   .hide { display: none !important; }
   .kidbtn { text-decoration: none; font-weight: 800; color: var(--accent-ink); background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; }
   #me .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
@@ -168,7 +170,7 @@
   <div id="me" class="hide"></div>
 
   <footer>
-    <b>關於</b><br>
+    <details id="aboutBox"><summary>ℹ️ 關於這個網站</summary><div class="aboutTxt">
     <span id="about"></span><br>
     製作：<a href="https://www.facebook.com/profile.php?id=100084000897269" target="_blank" rel="noopener">指數三寶飯</a>。綠框「小學生版」的白話、故事、例句由 AI（Anthropic Claude）協作撰寫，不是成語典或國語辭典的內容；四格漫畫由 AI（OpenAI ChatGPT）生成。<br>
     指正：難免有疏漏，發現錯字、注音或故事有誤，歡迎來信 <a href="mailto:hello@sanbaofang.com">hello@sanbaofang.com</a>。<br><br>
@@ -176,6 +178,8 @@
     依<a href="http://creativecommons.org/licenses/by-nd/3.0/tw/legalcode" target="_blank" rel="noopener">「創用CC－姓名標示－禁止改作 臺灣3.0版授權條款」</a>原文照錄，未做修改。<a href="成語典公眾授權使用說明.pdf" target="_blank">《成語典》公眾授權使用說明</a><br>
     「課本語詞」是國語課本裡、成語典沒有收的四字詞，紅框內容出處：中華民國教育部（Ministry of Education, R.O.C.）。《國語辭典簡編本》（版本編號：2014_20260929）網址：<a href="http://dict.concised.moe.edu.tw/" target="_blank" rel="noopener">http://dict.concised.moe.edu.tw/</a>，同樣依上面的授權條款原文照錄。<a href="國語辭典簡編本公眾授權使用說明.pdf" target="_blank">《國語辭典簡編本》公眾授權使用說明</a><br>
     課本語詞名單整理自教育部「教育百科」生字詞彙表。<br>
+    </div></details>
+    <div>紅框是教育部《成語典》、《國語辭典簡編本》原文（CC 姓名標示－禁止改作），出處和授權寫在「關於」裡。</div>
   </footer>
 </div>
 
