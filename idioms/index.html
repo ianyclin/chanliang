@@ -27,6 +27,8 @@
   .wk { background: linear-gradient(135deg, #ffe0c2, #ffd1dc); border-radius: 18px; padding: 14px; text-decoration: none; color: #5a2a0a; box-shadow: var(--shadow); }
   .wk b { display: block; font-size: 26px; letter-spacing: 2px; }
   .wk span { font-size: 15px; color: #7a4a2a; }
+  .wk i { display: block; font-style: normal; font-size: 13px; font-weight: 700; color: #a0623a; margin-bottom: 2px; }
+  .wk.now { outline: 3px solid var(--accent); }
   .search { display: flex; gap: 8px; }
   .search input { flex: 1; font-size: 22px; padding: 12px 16px; border-radius: 16px; border: 2px solid var(--line); background: #fff; min-width: 0; }
   .search input:focus { outline: none; border-color: var(--accent); }
@@ -178,7 +180,10 @@ function meaning(e) { const k = K[e.w]; return k && k.話 ? k.話 : (e.用[0]?.�
 function renderWeek() {
   if (!WEEK.length) return;
   $('#weekSec').classList.remove('hide');
-  $('#week').innerHTML = WEEK.map((w) => `<a class="wk" href="#${encodeURIComponent(w)}"><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
+  const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+  const ti = (todayDate().getDay() + 6) % 7; // 0 = 星期一
+  const isThisWeek = !$('#weekTitle').textContent.includes('下週');
+  $('#week').innerHTML = WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
 }
 
 function search(q) {
