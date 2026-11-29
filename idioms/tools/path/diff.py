@@ -14,7 +14,8 @@ def levels(w):
 def diff(w):
     L = levels(w)
     hard = L[0]; sec = L[1] if len(L) > 1 else L[0]
-    return hard + 0.35 * sec - 0.9 * rank.score2(w)
+    # 熟悉的故事（rank.STORY）是聽故事、看漫畫學的，不用會寫那些字：往前移約 50 週（Ian 2026-11-29 同意）
+    return hard + 0.35 * sec - 0.9 * rank.score2(w) - (4 if w in rank.STORY else 0)
 if __name__ == '__main__':
     S = [rank.score2(w) for w in rank.rest]
     print('score2 median', st.median(S), min(S), max(S))
