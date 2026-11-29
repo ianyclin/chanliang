@@ -55,7 +55,7 @@
   .kid ol { margin: 0 0 8px; padding-left: 1.4em; }
   .kid ol li { margin-bottom: 4px; }
   .kid .ex { background: #fff; border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
-  .kid .tip { font-size: 16px; color: #2f6a4f; margin-top: 8px; }
+  .kid .tip { font-size: 16px; color: #2f6a4f; margin: 8px 0 14px; }
   .nokid { background: #f6f3ec; color: var(--muted); font-size: 16px; }
   .off { border-top: 6px solid var(--red); }
   .off .lbl { font-size: 13px; color: var(--red); font-weight: 800; letter-spacing: 1px; }
@@ -259,10 +259,10 @@ function renderEntry(w) {
   if (k) {
     h += `<div class="card kid"><div class="lbl">🌱 小學生版</div>
       <div class="say">${esc(k.話)}</div>
+      ${k.提醒 ? `<div class="tip">💡 ${esc(k.提醒)}</div>` : ''}
       ${k.故事?.length ? `<div class="lbl">📖 故事</div><ol class="story">${k.故事.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
       ${k.故事?.length === 4 ? `<img class="hide" src="comics/${encodeURIComponent(w)}.jpg" alt="" onload="comicRows(this)" onerror="this.remove()">` : ''}
-      ${k.例?.length ? `<div class="lbl">✏️ 可以這樣用</div>${k.例.map((s) => `<div class="ex">${esc(s)}</div>`).join('')}` : ''}
-      ${k.提醒 ? `<div class="tip">💡 ${esc(k.提醒)}</div>` : ''}</div>`;
+      ${k.例?.length ? `<div class="lbl">✏️ 可以這樣用</div>${k.例.map((s) => `<div class="ex">${esc(s)}</div>`).join('')}` : ''}</div>`;
   } else {
     h += `<div class="card nokid">這個成語還沒有小學生版。下面是成語典的原文，可以請爸爸媽媽一起看。</div>`;
   }
