@@ -85,6 +85,21 @@
   .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   footer { margin-top: 30px; font-size: 13px; color: var(--muted); line-height: 1.6; }
   .hide { display: none !important; }
+  .kidbtn { text-decoration: none; font-weight: 800; color: var(--accent-ink); background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  #me .row2 { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 8px 0; }
+  #me label { font-weight: 800; min-width: 4em; }
+  #me select, #me input[type=text], #me textarea { font: inherit; font-size: 17px; padding: 6px 10px; border: 2px solid var(--line); border-radius: 12px; background: #fff; }
+  #me textarea { width: 100%; box-sizing: border-box; min-height: 70px; font-size: 13px; }
+  #me .av { font-size: 26px; border: 2px solid transparent; background: none; border-radius: 12px; cursor: pointer; padding: 2px 4px; }
+  #me .av.on { border-color: var(--accent); background: #fff3e8; }
+  #me .kidrow { display: flex; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--line); }
+  #me .kidrow:first-child { border-top: 0; }
+  #me .kidrow b { flex: 1; font-size: 18px; }
+  .sbtn { font: inherit; font-weight: 800; border: 0; border-radius: 999px; padding: 8px 16px; background: var(--accent); color: #fff; cursor: pointer; }
+  .sbtn.gray { background: #eee; color: var(--ink); }
+  .sbtn.red { background: var(--red-bg); color: var(--red); }
+  .note { font-size: 14px; color: #6b6b6b; margin-top: 6px; }
+  .wk.fix { background: #fff8e1; }
   .quizbtn { display: inline-block; margin: 10px 4px 0; padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #fff; font-weight: 800; text-decoration: none; box-shadow: var(--shadow); }
   #quiz .qhead { display: flex; justify-content: space-between; color: var(--muted); font-size: 15px; margin: 4px 2px 10px; }
   #quiz .qtype { font-size: 14px; font-weight: 800; color: var(--accent-ink); letter-spacing: 1px; }
@@ -112,7 +127,7 @@
 <div class="wrap">
   <div class="top">
     <a class="back" href="../">← 回今日清單</a>
-    <a class="back" href="#" id="homeLink">🔎 找成語</a>
+    <span><a class="back" href="#" id="homeLink">🔎 找成語</a> <a class="kidbtn" href="#me" id="kidLink">🐯</a></span>
   </div>
 
   <div id="home">
@@ -123,6 +138,9 @@
       <div class="hint">週末作文挑一個用進去！</div>
       <a class="quizbtn" href="#quiz">🎯 小測驗</a>
     </div>
+    <div id="bkRemind" class="hide card" style="background:#fff8e1"></div>
+    <div id="mySec" class="hide"><h2 id="myTitle">📗 我的課本語詞</h2><div class="links" id="myBook"></div></div>
+    <div id="seenSec" class="hide"><h2>👀 最近看過</h2><div class="links" id="seen"></div></div>
     <h2>🔎 找成語</h2>
     <div class="search"><input id="q" type="search" placeholder="打字、注音或意思都可以" autocomplete="off"></div>
     <div class="chips" id="filters">
@@ -135,6 +153,7 @@
 
   <div id="entry" class="hide"></div>
   <div id="quiz" class="hide"></div>
+  <div id="me" class="hide"></div>
 
   <footer>
     紅框內容出處：中華民國教育部（Ministry of Education, R.O.C.）。《成語典》（版本編號：<span id="dver"></span>）網址：<a href="http://dict.idioms.moe.edu.tw/" target="_blank" rel="noopener">http://dict.idioms.moe.edu.tw/</a><br>
@@ -150,7 +169,7 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TONES = /[ˊˇˋ˙\s　]/g;
-let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BACK = {}, filter = 'all';
+let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BOOKROWS = [], START = [], BACK = {}, filter = 'all';
 let PREVWEEKS = [], TYPO = {}; // 前兩週的成語、錯字題資料
 
 function parseCSV(t) {
@@ -182,6 +201,7 @@ async function load() {
     k[w] = { 話: t.話, 故事: t.故事, 例: t.例, 畫: t.畫 };
   }
   const typoTxt = await fetch('../data/成語錯字.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
+  const startTxt = await fetch('../data/成語起點.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
   d.entries.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)); // 照注音排，上一個／下一個比較好找
   D = d; K = k; ALIAS = d.alias;
   d.entries.forEach((e) => { E[e.w] = e; });
@@ -192,7 +212,8 @@ async function load() {
       (BACK[t] ||= { 近: new Set(), 反: new Set() })[key].add(e.w);
     }
   });
-  parseCSV(bk).forEach((r) => { const w = resolve(r['成語典主條'] || r['語詞']); if (w) (BOOK[w] ||= []).push(`${r['版本']}${r['冊別']}第${r['課次']}課`); });
+  BOOKROWS = parseCSV(bk);
+  BOOKROWS.forEach((r) => { const w = resolve(r['成語典主條'] || r['語詞']); if (w) (BOOK[w] ||= []).push(`${r['版本']}${r['冊別']}第${r['課次']}課`); });
   // 本週：週一日期 <= 今天 的最後一週，且在 7 天內
   const t = todayDate(), rows = parseCSV(wk).filter((r) => r['週一'] && r['成語']);
   const mondays = [...new Set(rows.map((r) => r['週一']))].sort().filter((m) => new Date(m + 'T00:00:00') <= t);
@@ -206,8 +227,9 @@ async function load() {
   const prevMondays = [...new Set(rows.map((r) => r['週一']))].sort().filter((m) => cur && m < cur).slice(-2);
   PREVWEEKS = rows.filter((r) => prevMondays.includes(r['週一'])).map((r) => resolve(r['成語'])).filter((w) => w && !WEEK.includes(w));
   parseCSV(typoTxt).forEach((r) => { const w = resolve(r['成語']), i = Number(r['位置']) - 1; if (w && [...w][i] === r['正字'] && r['錯字']) (TYPO[w] ||= []).push({ i, bad: r['錯字'] }); });
+  START = parseCSV(startTxt).map((r) => resolve(r['成語'])).filter(Boolean);
   $('#dver').textContent = d.version;
-  renderWeek(); renderList(); route();
+  renderWeek(); renderList(); renderKidBits(); route();
 }
 function resolve(n) { n = (n || '').trim(); return E[n] ? n : (ALIAS[n] && E[ALIAS[n]] ? ALIAS[n] : null); }
 function meaning(e) { const k = K[e.w]; return k && k.話 ? k.話 : (e.用[0]?.義 || e.釋.split('\n')[0]); }
@@ -218,7 +240,8 @@ function renderWeek() {
   const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
   const ti = (todayDate().getDay() + 6) % 7; // 0 = 星期一
   const isThisWeek = !$('#weekTitle').textContent.includes('下週');
-  $('#week').innerHTML = WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
+  const fw = fixWord();
+  $('#week').innerHTML = (fw ? `<a class="wk fix" href="#${encodeURIComponent(fw)}"><i>補一下</i><b>${esc(fw)}</b><span>${esc(meaning(E[fw]))}</span></a>` : '') + WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
 }
 
 function search(q) {
@@ -291,7 +314,7 @@ function comicRows(img) { // 四格漫畫切成四塊，每一格放在對應那
 
 let cur = null;
 function renderEntry(w) {
-  const e = E[w]; cur = w;
+  const e = E[w]; cur = w; markSeen(w);
   const k = K[w], back = BACK[w] || { 近: new Set(), 反: new Set() };
   const extraSyn = [...back.近].filter((x) => !e.近.some((n) => resolve(n) === x));
   const extraAnt = [...back.反].filter((x) => !e.反.some((n) => resolve(n) === x));
@@ -346,8 +369,8 @@ function renderEntry(w) {
 
 // ===== 小測驗：題目從本週 7 個出，再加前兩週和之前答錯的 =====
 const QKEY = 'idiomQuizWrong';
-function qWrong() { try { return JSON.parse(localStorage.getItem(QKEY) || '{}'); } catch (e) { return {}; } }
-function qSaveWrong(o) { try { localStorage.setItem(QKEY, JSON.stringify(o)); } catch (e) { /* 存不了就算了 */ } }
+function qWrong() { return { ...me().wrong }; } // 每個小孩自己的答錯紀錄（舊的 idiomQuizWrong 第一次會搬進來）
+function qSaveWrong(o) { me().wrong = o; saveKids(); }
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let Q = null;
 function qExamples(w) { return (K[w]?.例 || []).filter((s) => s.includes(w)); }
@@ -418,10 +441,175 @@ function renderQEnd() {
   $('#again').addEventListener('click', () => { startQuiz(); window.scrollTo(0, 0); });
 }
 
+// ===== 小孩設定：不用帳號，存在這台裝置上（每個小孩的紀錄分開） =====
+const PKEY = 'idiomKids', AVATARS = ['🐯', '🐰', '🐼', '🦊', '🐸', '🐧', '🦁', '🐨', '🐶', '🐱'];
+const PRESSES = ['南一', '康軒', '翰林'];
+function newKid(n) { return { id: 'k' + Date.now().toString(36) + n, name: '', av: AVATARS[n % AVATARS.length], grade: 3, press: '', wrong: {}, seen: {}, start: null, fix: [] }; }
+function loadKids() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { /* 讀不到就重建 */ }
+  if (!s || !Array.isArray(s.list) || !s.list.length) {
+    const k = newKid(0); k.press = '南一';
+    try { k.wrong = JSON.parse(localStorage.getItem('idiomQuizWrong') || '{}'); } catch (e) { /* 舊紀錄讀不到就算了 */ }
+    s = { cur: k.id, list: [k], backupAt: null };
+  }
+  s.list.forEach((k) => { k.wrong ||= {}; k.seen ||= {}; k.fix ||= []; });
+  return s;
+}
+let KIDS = loadKids();
+function saveKids() { try { localStorage.setItem(PKEY, JSON.stringify(KIDS)); } catch (e) { /* 存不了就算了 */ } }
+function me() { return KIDS.list.find((k) => k.id === KIDS.cur) || KIDS.list[0]; }
+function kidLabel(k) { return `${k.av} ${k.name || '小朋友'}`; }
+function semester() { const m = todayDate().getMonth() + 1; return m >= 8 || m <= 1 ? '上' : '下'; }
+function markSeen(w) { me().seen[w] = Date.now(); saveKids(); }
+
+function renderKidBits() {
+  const k = me();
+  $('#kidLink').textContent = kidLabel(k);
+  // 最近看過
+  const seen = Object.entries(k.seen).sort((a, b) => b[1] - a[1]).map(([w]) => resolve(w)).filter(Boolean).slice(0, 10);
+  $('#seenSec').classList.toggle('hide', !seen.length);
+  $('#seen').innerHTML = seen.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('');
+  // 我的課本語詞：照年級、版本、學期
+  const sem = `${k.grade}${semester()}`;
+  const mine = BOOKROWS.filter((r) => r['冊別'] === sem && (!k.press || r['版本'] === k.press));
+  const ws = [...new Set(mine.map((r) => resolve(r['成語典主條'] || r['語詞'])).filter(Boolean))];
+  $('#mySec').classList.toggle('hide', !ws.length);
+  $('#myTitle').textContent = `📗 ${k.press || '三個版本'} ${k.grade}年級${semester()}學期的課本語詞`;
+  $('#myBook').innerHTML = ws.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('');
+  // 備份提醒：有紀錄、而且 30 天沒備份
+  const has = KIDS.list.some((x) => Object.keys(x.wrong).length || Object.keys(x.seen).length > 5 || x.start);
+  const old = !KIDS.backupAt || (Date.now() - KIDS.backupAt) / 864e5 > 30;
+  $('#bkRemind').classList.toggle('hide', !(has && old));
+  $('#bkRemind').innerHTML = `💾 紀錄只存在這台裝置上，${KIDS.backupAt ? '已經超過 30 天沒備份' : '還沒備份過'}。<a href="#me">去備份</a>`;
+}
+function fixWord() { // 每週「補一下」：起點小測驗不會的，還沒答對的第一個
+  return (me().fix || []).map(resolve).find((w) => w && me().wrong[w]) || null;
+}
+
+function renderMe() {
+  const k = me();
+  const grades = [1, 2, 3, 4, 5, 6].map((g) => `<option value="${g}"${k.grade === g ? ' selected' : ''}>${g} 年級</option>`).join('');
+  const press = ['', ...PRESSES].map((p) => `<option value="${p}"${k.press === p ? ' selected' : ''}>${p || '不知道／都看'}</option>`).join('');
+  const st = k.start ? `做過了（${new Date(k.start.at).toLocaleDateString('zh-TW')}）：${k.start.n} 題裡不會 ${k.start.missed.length} 個${k.start.missed.length ? '，會在每週「補一下」慢慢補' : ' 🎉'}。` : '還沒做。';
+  $('#me').innerHTML = `<h1>${esc(kidLabel(k))}</h1>
+    <div class="card">
+      <div class="row2"><label>名字</label><input type="text" id="kName" value="${esc(k.name)}" placeholder="小朋友" maxlength="12"></div>
+      <div class="row2"><label>頭像</label>${AVATARS.map((a) => `<button class="av${a === k.av ? ' on' : ''}" data-av="${a}">${a}</button>`).join('')}</div>
+      <div class="row2"><label>年級</label><select id="kGrade">${grades}</select><label>課本</label><select id="kPress">${press}</select></div>
+      <div class="note">年級和課本用來列出首頁的「課本語詞」。</div>
+    </div>
+    <div class="card"><h3 style="margin-top:0">🧭 起點小測驗</h3>
+      <div>${st}</div><div class="note">從一、二年級常見的成語抽 20 個，不會的可以按「不知道」。不會的成語會在本週成語旁邊多一格「補一下」。</div>
+      <div class="row2"><a class="sbtn" href="#start" style="text-decoration:none">${k.start ? '再做一次' : '開始'}</a></div></div>
+    <div class="card"><h3 style="margin-top:0">👨‍👩‍👧 這台裝置上的小朋友</h3>
+      ${KIDS.list.map((x) => `<div class="kidrow"><b>${esc(kidLabel(x))}${x.id === k.id ? '（現在）' : ''}</b>${x.id === k.id ? '' : `<button class="sbtn gray" data-use="${x.id}">換這位</button>`}${KIDS.list.length > 1 ? `<button class="sbtn red" data-del="${x.id}">刪除</button>` : ''}</div>`).join('')}
+      <div class="row2"><button class="sbtn" id="kAdd">＋ 加一個小朋友</button></div></div>
+    <div class="card"><h3 style="margin-top:0">💾 備份和還原</h3>
+      <div>紀錄（答錯的成語、看過的成語、起點小測驗、設定）只存在這台裝置上，不會上傳。換裝置或清除瀏覽器資料前，先備份。</div>
+      <div class="note">上次備份：${KIDS.backupAt ? new Date(KIDS.backupAt).toLocaleString('zh-TW') : '還沒有'}</div>
+      <div class="row2"><button class="sbtn" id="bkFile">下載備份檔</button><button class="sbtn gray" id="bkCode">顯示備份碼</button></div>
+      <textarea id="bkText" class="hide" readonly></textarea>
+      <h3>還原</h3>
+      <div class="row2"><input type="file" id="rsFile" accept=".json,application/json"></div>
+      <textarea id="rsText" placeholder="或把備份碼貼在這裡"></textarea>
+      <div class="row2"><button class="sbtn" id="rsGo">用貼上的備份碼還原</button></div>
+      <div id="rsMsg" class="note"></div>
+      <div class="note">📱 iPad 小提醒：用 Safari 開的網頁，如果 7 天都沒打開，Safari 可能會清掉紀錄。按「分享」→「加入主畫面」，從主畫面開就不會被清。</div></div>`;
+  const re = () => { saveKids(); renderKidBits(); renderMe(); };
+  $('#kName').addEventListener('change', (ev) => { k.name = ev.target.value.trim().slice(0, 12); re(); });
+  $('#kGrade').addEventListener('change', (ev) => { k.grade = Number(ev.target.value); re(); });
+  $('#kPress').addEventListener('change', (ev) => { k.press = ev.target.value; re(); });
+  $('#me').querySelectorAll('[data-av]').forEach((b) => b.addEventListener('click', () => { k.av = b.dataset.av; re(); }));
+  $('#me').querySelectorAll('[data-use]').forEach((b) => b.addEventListener('click', () => { KIDS.cur = b.dataset.use; re(); }));
+  $('#me').querySelectorAll('[data-del]').forEach((b) => b.addEventListener('click', () => {
+    const x = KIDS.list.find((y) => y.id === b.dataset.del);
+    if (!confirm(`確定要刪除「${kidLabel(x)}」和這位小朋友的所有紀錄嗎？`)) return;
+    KIDS.list = KIDS.list.filter((y) => y !== x); if (KIDS.cur === x.id) KIDS.cur = KIDS.list[0].id; re();
+  }));
+  $('#kAdd').addEventListener('click', () => { const n = newKid(KIDS.list.length); KIDS.list.push(n); KIDS.cur = n.id; re(); $('#kName').focus(); });
+  $('#bkFile').addEventListener('click', () => {
+    const blob = new Blob([backupJSON()], { type: 'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `成語紀錄備份_${ymd(todayDate())}.json`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    KIDS.backupAt = Date.now(); saveKids(); renderKidBits();
+  });
+  $('#bkCode').addEventListener('click', () => {
+    const t = $('#bkText'); t.value = backupCode(); t.classList.remove('hide'); t.select();
+    try { navigator.clipboard?.writeText(t.value).catch(() => {}); } catch (e) { /* 不能複製就手動選 */ }
+    KIDS.backupAt = Date.now(); saveKids(); renderKidBits();
+    $('#rsMsg').textContent = '備份碼已經顯示在上面（也試著複製了）。把它貼到備忘錄或傳給自己就好。';
+  });
+  $('#rsFile').addEventListener('change', async (ev) => { const f = ev.target.files[0]; if (f) restore(await f.text()); });
+  $('#rsGo').addEventListener('click', () => restore($('#rsText').value));
+}
+function backupJSON() { return JSON.stringify({ app: 'chanliang-idioms', v: 1, at: new Date().toISOString(), kids: KIDS }); }
+function backupCode() { return 'CY1:' + btoa(String.fromCharCode(...new TextEncoder().encode(backupJSON()))); }
+function restore(txt) {
+  txt = (txt || '').trim();
+  let obj = null;
+  try {
+    if (txt.startsWith('CY1:')) txt = new TextDecoder().decode(Uint8Array.from(atob(txt.slice(4)), (c) => c.charCodeAt(0)));
+    obj = JSON.parse(txt);
+  } catch (e) { obj = null; }
+  if (!obj || obj.app !== 'chanliang-idioms' || !obj.kids || !Array.isArray(obj.kids.list) || !obj.kids.list.length) { $('#rsMsg').textContent = '❌ 看不懂這個備份，請確認是完整的備份檔或備份碼。'; return; }
+  if (!confirm(`要用 ${obj.at ? obj.at.slice(0, 10) : ''} 的備份取代這台裝置現在的紀錄嗎？`)) return;
+  KIDS = obj.kids; KIDS.list.forEach((k) => { k.wrong ||= {}; k.seen ||= {}; k.fix ||= []; }); if (!KIDS.list.some((k) => k.id === KIDS.cur)) KIDS.cur = KIDS.list[0].id;
+  saveKids(); renderKidBits(); renderMe(); renderWeek();
+  $('#rsMsg').textContent = `✅ 還原好了，有 ${KIDS.list.length} 個小朋友的紀錄。`;
+}
+
+// ===== 起點小測驗：低年級常見成語，看意思選成語，可以按「不知道」 =====
+let S = null;
+function startPlacement() {
+  const pool = START.filter((w) => K[w]);
+  const qs = shuffle(pool).slice(0, 20).map((w) => ({ w, text: K[w].話, opts: shuffle([w, ...shuffle(pool.filter((x) => x !== w)).slice(0, 3)]) }));
+  S = { qs, i: 0, missed: [] };
+  renderS();
+}
+function renderS() {
+  const q = S.qs[S.i];
+  if (!q) {
+    const k = me();
+    k.start = { at: Date.now(), n: S.qs.length, missed: S.missed };
+    k.fix = [...new Set([...(k.fix || []), ...S.missed])];
+    S.missed.forEach((w) => { k.wrong[w] = Math.max(k.wrong[w] || 0, 1); });
+    saveKids(); renderKidBits(); renderWeek();
+    $('#quiz').innerHTML = `<h1>🧭 起點小測驗</h1><div class="card" style="text-align:center">
+      <div style="font-size:24px;font-weight:800;margin:6px 0">${S.qs.length} 個裡面會 ${S.qs.length - S.missed.length} 個${S.missed.length ? '' : ' 🎉'}</div>
+      ${S.missed.length ? `<div class="hint">還不會的：</div><div class="links" style="justify-content:center">${S.missed.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div><div class="hint">這些會在本週成語旁邊的「補一下」一個一個出現，小測驗也會出。</div>` : '<div class="hint">低年級的都會了，直接學本週成語吧！</div>'}
+      <a class="next" href="#" style="display:block;text-decoration:none;text-align:center">回成語首頁</a></div>`;
+    return;
+  }
+  $('#quiz').innerHTML = `<h1>🧭 起點小測驗</h1><div class="qhead"><span>第 ${S.i + 1} 題／共 ${S.qs.length} 題</span><span>低年級</span></div>
+    <div class="card"><div class="qtype">看意思，選成語</div><div class="qtext">${esc(q.text)}</div>
+    <div class="opts">${q.opts.map((o) => `<button class="opt" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+    <button class="next" id="sNo" style="background:#eee;color:var(--ink)">不知道</button><div id="fb"></div></div>`;
+  const go = (ok, btn) => {
+    if (q.done) return; q.done = true;
+    $('#quiz').querySelectorAll('.opt').forEach((b) => { if (b.dataset.w === q.w) b.classList.add('right'); });
+    if (btn && !ok) btn.classList.add('wrong');
+    if (!ok) S.missed.push(q.w);
+    $('#sNo').remove();
+    $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : `答案是「${esc(q.w)}」。`}</div><button class="next">${S.i + 1 < S.qs.length ? '下一題' : '看結果'}</button>`;
+    $('#fb .next').addEventListener('click', () => { S.i++; renderS(); window.scrollTo(0, 0); });
+  };
+  $('#quiz').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => go(b.dataset.w === q.w, b)));
+  $('#sNo').addEventListener('click', () => go(false, null));
+}
+
 function route() {
   const w = decodeURIComponent(location.hash.slice(1));
   const r = resolve(w);
-  $('#quiz').classList.add('hide');
+  $('#quiz').classList.add('hide'); $('#me').classList.add('hide');
+  if (w === 'me') {
+    $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#me').classList.remove('hide');
+    renderMe(); document.title = '小朋友設定'; window.scrollTo(0, 0); return;
+  }
+  if (w === 'start') {
+    $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#quiz').classList.remove('hide');
+    startPlacement(); document.title = '起點小測驗'; window.scrollTo(0, 0); return;
+  }
   if (w === 'quiz') {
     $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#quiz').classList.remove('hide');
     startQuiz(); document.title = '成語小測驗'; window.scrollTo(0, 0); return;
@@ -430,7 +618,7 @@ function route() {
     $('#home').classList.add('hide'); $('#entry').classList.remove('hide');
     renderEntry(r); document.title = `${r}｜展諒的成語`; window.scrollTo(0, 0);
   } else {
-    $('#entry').classList.add('hide'); $('#home').classList.remove('hide'); document.title = '展諒的成語';
+    $('#entry').classList.add('hide'); $('#home').classList.remove('hide'); document.title = '展諒的成語'; if (D) renderKidBits();
   }
 }
 window.addEventListener('hashchange', route);
