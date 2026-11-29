@@ -445,7 +445,7 @@ function renderIndex(key) {
   let h = `<h1>成語索引</h1>
     <h2>照第一個字的注音</h2>${btns('注音')}
     <h2>照主題</h2>${btns('主題')}
-    <h2>國語課本（各課的四字語詞）</h2>${btns('課本')}<div class="hint">三年級的課本語詞都收了；其他年級目前只有成語典裡有的，其餘陸續補上。</div>`;
+    <h2>國語課本（各課的四字語詞）</h2>${btns('課本')}<div class="hint">一到六年級三個版本的課本四字語詞都收了（地名、人名、專有名詞除外）。</div>`;
   const g = groups[kind]?.[val];
   if (g) {
     const subs = Object.keys(g);
