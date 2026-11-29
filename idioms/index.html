@@ -516,7 +516,7 @@ function renderEntry(w) {
   const extraSyn = [...back.近].filter((x) => !e.近.some((n) => resolve(n) === x));
   const extraAnt = [...back.反].filter((x) => !e.反.some((n) => resolve(n) === x));
   const fv = (me().fav || []).includes(w);
-  let h = `${wordHTML(e)}<div class="links"><button class="favbtn${fv ? ' on' : ''}" id="favBtn" aria-pressed="${fv}">${fv ? '★ 已收藏' : '☆ 收藏'}</button>${WEEK.includes(w) && WKNAME[WEEKMODE] ? `<span class="badge b-week">${WKNAME[WEEKMODE]}成語</span>` : ''}${e.tb ? '<span class="badge b-book">課本語詞</span>' : ''}${BOOK[w] ? `<span class="badge b-book">課本：${esc(BOOK[w].join('、'))}</span>` : ''}</div>`;
+  let h = `${wordHTML(e)}<div class="links"><button class="favbtn${fv ? ' on' : ''}" id="favBtn" aria-pressed="${fv}">${fv ? '★ 已收藏' : '☆ 收藏'}</button>${'speechSynthesis' in window && k?.故事?.length ? '<button class="favbtn" id="sayBtn">聽故事</button>' : ''}${WEEK.includes(w) && WKNAME[WEEKMODE] ? `<span class="badge b-week">${WKNAME[WEEKMODE]}成語</span>` : ''}${e.tb ? '<span class="badge b-book">課本語詞</span>' : ''}${BOOK[w] ? `<span class="badge b-book">課本：${esc(BOOK[w].join('、'))}</span>` : ''}</div>`;
   if (k) {
     h += `<div class="card kid"><div class="lbl">小學生版</div>
       <div class="say">${pn(k.話, w)}</div>
@@ -561,12 +561,29 @@ function renderEntry(w) {
   $('#entry').innerHTML = h + navHTML(w); favHook(w);
 }
 function favHook(w) { // 收藏：每個小朋友自己的，新收藏的排前面
+  $('#sayBtn')?.addEventListener('click', () => sayStory(w));
   $('#favBtn').addEventListener('click', () => {
     const k = me(), f = (k.fav || []).filter((x) => x !== w), on = f.length === (k.fav || []).length;
     k.fav = on ? [w, ...f] : f; saveKids();
     const b = $('#favBtn'); b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); b.textContent = on ? '★ 已收藏' : '☆ 收藏';
   });
 }
+// 聽故事：用裝置內建的語音念（不用錢、不用網路，但偶爾會念錯破音字）
+function sayStory(w) {
+  const ss = window.speechSynthesis, b = $('#sayBtn');
+  if (ss.speaking) { ss.cancel(); return; }
+  const k = K[w], vs = ss.getVoices();
+  const v = vs.find((x) => /zh[-_]TW/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang) && !/CN/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang));
+  const parts = [w, k.話, ...(k.故事 || []), '', ...(k.例 || []).slice(0, 1)].filter((x) => x !== undefined).map((x) => (x || '。').replace(/[「」『』《》〈〉]/g, ''));
+  const done = () => { if (b) { b.classList.remove('on'); b.textContent = '聽故事'; } };
+  parts.forEach((t, i) => {
+    const u = new SpeechSynthesisUtterance(t); u.lang = v?.lang || 'zh-TW'; if (v) u.voice = v; u.rate = 0.9;
+    if (i === parts.length - 1) { u.onend = done; }
+    u.onerror = done; ss.speak(u);
+  });
+  if (b) { b.classList.add('on'); b.textContent = '停止'; }
+}
+window.addEventListener('hashchange', () => { try { window.speechSynthesis?.cancel(); } catch (e) { /* 沒有語音就算了 */ } });
 function navHTML(w) { // 本週成語：上一個、下一個照星期排；其他的照注音排
   const wi = WEEK.indexOf(w), day = (i) => (WEEK.length === 7 ? DAYS[i] + ' ' : '');
   const idx = D.entries.indexOf(E[w]);
