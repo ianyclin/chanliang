@@ -127,6 +127,11 @@
   /* 私名號：人名、國名、地名、朝代名下面畫一條線，跟課本一樣 */
   .pn { text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 1px; margin: 0 2px; }
   .blank { white-space: nowrap; }
+  #idx .grid { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 4px; }
+  #idx .grid a { text-decoration: none; background: #fff; color: var(--ink); border-radius: 14px; padding: 8px 12px; box-shadow: var(--shadow); font-weight: 800; font-size: 20px; min-width: 52px; text-align: center; }
+  #idx .grid a small { display: block; font-size: 12px; font-weight: 400; color: var(--muted); }
+  #idx .grid a.on { background: var(--accent); color: #fff; }
+  #idx .grid a.on small { color: #fff; }
 </style>
 </head>
 <body>
@@ -149,6 +154,7 @@
     <h2>🔎 找成語</h2>
     <div class="search"><input id="q" type="search" placeholder="打字、注音或意思都可以" autocomplete="off"></div>
     <div class="chips" id="filters">
+      <a class="chip" href="#index" style="text-decoration:none">📑 成語索引</a>
       <button class="chip" data-f="rand">🎲 隨便抽一個</button>
     </div>
     <div class="hint" id="count"></div>
@@ -158,6 +164,7 @@
 
   <div id="entry" class="hide"></div>
   <div id="quiz" class="hide"></div>
+  <div id="idx" class="hide"></div>
   <div id="me" class="hide"></div>
 
   <footer>
@@ -291,6 +298,38 @@ function search(q) {
   }
   return scored.sort((a, b) => b[0] - a[0]).map((x) => x[1]);
 }
+// ===== 索引：照注音第一個音、主題（動物、數字…）、課本冊別找成語 =====
+const ZYHEAD = 'ㄅㄆㄇㄈㄉㄊㄋㄌㄍㄎㄏㄐㄑㄒㄓㄔㄕㄖㄗㄘㄙㄚㄛㄜㄝㄞㄟㄠㄡㄢㄣㄤㄥㄦㄧㄨㄩ';
+const TOPICS = { // 字在成語裡就算（少數不是那個意思，例如「馬上」不是成語所以不會出現）
+  '🐯 動物': '龍虎牛馬羊豬狗犬雞鳥魚蛇鼠兔猴猿象狼狐鹿蛙鶴雁燕雀鷹熊豹貓蝦蟹龜蚌鷸蟻蜂蝶蠶鳳麟驢騾鴨鵝蟲鯉鵬駒鶯蛟獅貂狸',
+  '🔢 數字': '一二三四五六七八九十百千萬兩',
+  '🎨 顏色': '紅黃藍綠白黑青紫赤朱翠',
+  '🖐 身體': '頭手腳足口眼目耳心鼻眉面臉牙齒舌髮腹肝膽骨背肩指掌拳膝唇',
+  '🌳 大自然': '山水河海江湖天地日月星雲風雨雪花草木樹林石火冰霜雷',
+};
+function idxRow(e) { return `<a class="row" href="#${enc(e.w)}"><span class="w">${esc(e.w)}</span>${e.tb ? '<span class="badge b-book">課本</span>' : ''}<span class="m">${esc(meaning(e))}</span></a>`; }
+function renderIndex(key) {
+  const [kind, val] = (key || '').split('/');
+  const groups = { 注音: {}, 主題: {}, 課本: {} };
+  for (const e of D.entries) { const h = e.k[0]; if (ZYHEAD.includes(h)) (groups.注音[h] ||= []).push(e); }
+  for (const [t, cs] of Object.entries(TOPICS)) groups.主題[t] = D.entries.filter((e) => [...e.w].some((c) => cs.includes(c)));
+  const sem = (x) => x.replace(/^(\d)(上|下)$/, (m, g, t) => g + (t === '上' ? '1' : '2'));
+  const vols = {};
+  BOOKROWS.forEach((r) => { const w = resolve(r['成語典主條'] || r['語詞']); if (w) ((vols[`${r['版本']}${r['冊別']}`] ||= new Set())).add(w); });
+  Object.keys(vols).sort((a, b) => (a.slice(0, 2) === b.slice(0, 2) ? sem(a.slice(2)).localeCompare(sem(b.slice(2))) : PRESSES.indexOf(a.slice(0, 2)) - PRESSES.indexOf(b.slice(0, 2)))).forEach((v) => { groups.課本[v] = [...vols[v]].map((w) => E[w]); });
+  const btns = (k) => `<div class="grid">${Object.entries(groups[k]).filter(([, a]) => a.length).map(([n, a]) => `<a href="#index/${enc(k + '/' + n)}" class="${kind === k && val === n ? 'on' : ''}">${esc(n)}<small>${a.length} 個</small></a>`).join('')}</div>`;
+  let h = `<h1>📑 成語索引</h1>
+    <h2>照第一個字的注音</h2>${btns('注音')}
+    <h2>照主題</h2>${btns('主題')}
+    <h2>國語課本（三個版本，各課的四字語詞）</h2>${btns('課本')}<div class="hint">三年級的課本語詞都收了；其他年級目前只有成語典裡有的，其餘陸續補上。</div>`;
+  const list = groups[kind]?.[val];
+  if (list) {
+    h += `<h2 id="idxList">${esc(val)}（${list.length} 個）</h2><div class="card list" style="padding:0">${list.map(idxRow).join('')}</div>`;
+  } else h += '<div class="hint">點上面的按鈕，下面就會列出成語。</div>';
+  $('#idx').innerHTML = h;
+  if (list) setTimeout(() => $('#idxList')?.scrollIntoView({ block: 'start' }), 0);
+}
+
 function renderList() {
   const q = $('#q').value, res = search(q);
   if (!q.trim()) {
@@ -685,10 +724,14 @@ function renderS() {
 function route() {
   let w = location.hash.slice(1);
   try { w = decodeURIComponent(w); } catch (e) { /* 網址怪怪的就當首頁 */ }
-  const r = resolve(w), tool = ['me', 'start', 'quiz'].includes(w);
-  $('#quiz').classList.add('hide'); $('#me').classList.add('hide');
-  $('#homeLink').classList.toggle('hide', !tool && !r); // 不在首頁才顯示「成語首頁」
-  document.querySelector('footer').classList.toggle('hide', tool); // 測驗和設定頁不用放一長串出處
+  const r = resolve(w), tool = ['me', 'start', 'quiz'].includes(w), isIdx = w === 'index' || w.startsWith('index/');
+  $('#quiz').classList.add('hide'); $('#me').classList.add('hide'); $('#idx').classList.add('hide');
+  $('#homeLink').classList.toggle('hide', !tool && !r && !isIdx); // 不在首頁才顯示「成語首頁」
+  document.querySelector('footer').classList.toggle('hide', tool || isIdx); // 測驗、設定、索引頁不用放一長串出處
+  if (isIdx) {
+    $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#idx').classList.remove('hide');
+    if (D) renderIndex(w.slice(6)); document.title = '成語索引'; if (w === 'index') window.scrollTo(0, 0); return;
+  }
   if (w === 'me') {
     $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#me').classList.remove('hide');
     renderMe(); document.title = '小朋友設定'; window.scrollTo(0, 0); return;
@@ -719,7 +762,7 @@ document.addEventListener('visibilitychange', () => {
 });
 $('#q').addEventListener('input', renderList);
 $('#filters').addEventListener('click', (ev) => {
-  if (!ev.target.closest('.chip') || !D) return;
+  if (!ev.target.closest('button.chip') || !D) return;
   location.hash = enc(D.entries[Math.floor(Math.random() * D.entries.length)].w);
 });
 load().catch((err) => { $('#count').textContent = '資料載入失敗，請重新整理。' + err; });
