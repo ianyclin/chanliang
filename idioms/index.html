@@ -143,14 +143,6 @@
 
   <div id="home">
     <h1>📚 成語</h1>
-    <div id="weekSec" class="hide">
-      <h2 id="weekTitle">⭐ 本週成語</h2>
-      <div class="week" id="week"></div>
-      <div class="hint" id="weekHint">週末作文挑一個用進去！</div>
-      <a class="quizbtn" href="#quiz" id="quizGo">🎯 小測驗</a>
-    </div>
-    <div id="mySec" class="hide"><h2 id="myTitle">📗 我的課本語詞</h2><div class="links" id="myBook"></div></div>
-    <div id="seenSec" class="hide"><h2>👀 最近看過</h2><div class="links" id="seen"></div></div>
     <h2>🔎 找成語</h2>
     <div class="search"><input id="q" type="search" placeholder="打字、注音或意思都可以" autocomplete="off"></div>
     <div class="chips" id="filters">
@@ -159,6 +151,14 @@
     </div>
     <div class="hint" id="count"></div>
     <div class="card list" id="list" style="padding:0"></div>
+    <div id="weekSec" class="hide">
+      <h2 id="weekTitle">⭐ 本週成語</h2>
+      <div class="week" id="week"></div>
+      <div class="hint" id="weekHint">週末作文挑一個用進去！</div>
+      <a class="quizbtn" href="#quiz" id="quizGo">🎯 小測驗</a>
+    </div>
+    <div id="mySec" class="hide"><h2 id="myTitle">📗 我的課本語詞</h2><div class="links" id="myBook"></div></div>
+    <div id="seenSec" class="hide"><h2>👀 最近看過</h2><div class="links" id="seen"></div></div>
     <div id="bkRemind" class="hide card" style="background:#fff8e1;margin-top:18px"></div>
   </div>
 
@@ -168,6 +168,8 @@
   <div id="me" class="hide"></div>
 
   <footer>
+    <b>關於</b><br>
+    <span id="about"></span><br>製作者：Ian（家長）和 Claude（AI）。<br><br>
     紅框內容出處：中華民國教育部（Ministry of Education, R.O.C.）。《成語典》（版本編號：<span id="dver"></span>）網址：<a href="http://dict.idioms.moe.edu.tw/" target="_blank" rel="noopener">http://dict.idioms.moe.edu.tw/</a><br>
     依<a href="http://creativecommons.org/licenses/by-nd/3.0/tw/legalcode" target="_blank" rel="noopener">「創用CC－姓名標示－禁止改作 臺灣3.0版授權條款」</a>原文照錄，未做修改。<a href="成語典公眾授權使用說明.pdf" target="_blank">《成語典》公眾授權使用說明</a><br>
     「課本語詞」是國語課本裡、成語典沒有收的四字詞，紅框內容出處：中華民國教育部（Ministry of Education, R.O.C.）。《國語辭典簡編本》（版本編號：2014_20260929）網址：<a href="http://dict.concised.moe.edu.tw/" target="_blank" rel="noopener">http://dict.concised.moe.edu.tw/</a>，同樣依上面的授權條款原文照錄。<a href="國語辭典簡編本公眾授權使用說明.pdf" target="_blank">《國語辭典簡編本》公眾授權使用說明</a><br>
@@ -184,7 +186,7 @@ const TONES = /[ˊˇˋ˙\s　]/g;
 let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BOOKROWS = [], START = [], BACK = {};
 let PREVWEEKS = [], TYPO = {}; // 前兩週的成語、錯字題資料
 let WEEKMODE = 'now'; // now＝本週、next＝還沒開始（顯示下一週）、old＝後面還沒排（先複習最後一週）
-const WKNAME = { now: '本週', next: '下週', old: '' };
+const WKNAME = { now: '本週', next: '本週', old: '' };
 const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
 const enc = encodeURIComponent;
 const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -250,7 +252,7 @@ async function load() {
   if (cur && (t - new Date(cur + 'T00:00:00')) / 864e5 >= 7) cur = null;
   if (!cur) {
     const next = allMondays.find((m) => new Date(m + 'T00:00:00') > t);
-    if (next) { cur = next; WEEKMODE = 'next'; $('#weekTitle').textContent = `⭐ 下週成語（${md(next)} 起）`; } // 還沒到：顯示最近的下一週
+    if (next) { cur = next; WEEKMODE = 'next'; $('#weekTitle').textContent = `⭐ 本週成語（${md(next)} 起）`; } // 還沒到：顯示最近的下一週
     else if (allMondays.length) { // 後面還沒排：不要整塊消失，先複習最後排的那一週
       cur = allMondays[allMondays.length - 1]; WEEKMODE = 'old';
       $('#weekTitle').textContent = `⭐ 複習：${md(cur)} 那一週的成語`; $('#weekHint').textContent = '新的成語還沒排好，先複習這一週的。';
@@ -349,7 +351,7 @@ function renderList() {
   const q = $('#q').value, res = search(q);
   if (!q.trim()) {
     const ntb = D.entries.filter((e) => e.tb).length;
-    $('#count').textContent = `成語典的主要成語 ${D.entries.length - ntb} 個，加上課本語詞 ${ntb} 個，每一個都有小學生版。`;
+    $('#count').textContent = ''; $('#about').textContent = `收錄成語典的主要成語 ${D.entries.length - ntb} 個，加上課本語詞 ${ntb} 個，每一個都有小學生版。`;
     $('#list').innerHTML = ''; $('#list').classList.add('hide'); return;
   }
   $('#list').classList.remove('hide');
