@@ -69,7 +69,7 @@
   .lk.syn { background: var(--blue-bg); color: var(--blue); }
   .lk.ant { background: var(--red-bg); color: var(--red); }
   .lk.ref { background: #f1ede4; color: #6b5b3e; }
-  .lk.dead { background: #f3f3f3; color: #999; font-weight: 400; }
+  .lk.dead { background: #f0f0f0; cursor: default; }
   .lk small { font-weight: 400; font-size: 12px; margin-left: 3px; }
   table.cmp { border-collapse: collapse; width: 100%; font-size: 16px; margin: 6px 0; }
   table.cmp th, table.cmp td { border: 1px solid var(--line); padding: 6px 8px; text-align: center; }
@@ -218,7 +218,7 @@ function renderList() {
 
 function chip(n, cls) {
   const w = resolve(n);
-  if (!w) return `<span class="lk dead">${esc(n)}</span>`;
+  if (!w) return `<span class="lk dead ${cls}">${esc(n)}</span>`;
   return `<a class="lk ${cls}" href="#${encodeURIComponent(w)}">${esc(n)}${w !== n ? `<small>→${esc(w)}</small>` : ''}</a>`;
 }
 function linkify(s) { // 成語典釋義裡的 △「某某」 交叉參照
@@ -271,7 +271,7 @@ function renderEntry(w) {
     h += `<div class="card">`;
     if (e.近.length || extraSyn.length) h += `<div class="lbl" style="color:var(--blue);font-weight:800;font-size:14px">🤝 意思相近</div><div class="links">${e.近.map((n) => chip(n, 'syn')).join('')}${extraSyn.map((n) => chip(n, 'syn')).join('')}</div>`;
     if (e.反.length || extraAnt.length) h += `<div class="lbl" style="color:var(--red);font-weight:800;font-size:14px;margin-top:8px">↔️ 意思相反</div><div class="links">${e.反.map((n) => chip(n, 'ant')).join('')}${extraAnt.map((n) => chip(n, 'ant')).join('')}</div>`;
-    h += `<div class="src">可以點的會跳到那個成語；灰色的是成語典沒有收成主要條目的。</div></div>`;
+    h += `<div class="src">有底色的可以點，會跳到那個成語；灰底的是成語典沒有單獨收成條目，所以點不進去。</div></div>`;
   }
   h += `<div class="card off"><div class="lbl">📕 教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
