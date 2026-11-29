@@ -770,7 +770,7 @@ function renderMe() {
       <textarea id="rsText" placeholder="或把備份碼貼在這裡"></textarea>
       <div class="row2"><button class="sbtn" id="rsGo">用貼上的備份碼還原</button></div>
       <div id="rsMsg" class="note"></div>
-      <div class="note">iPad 小提醒：用 Safari 開的網頁，如果 7 天都沒打開，Safari 可能會清掉紀錄。按「分享」→「加入主畫面」，從主畫面開就不會被清。要注意：主畫面版和 Safari 的紀錄是分開放的，第一次改用主畫面版時，先在 Safari 這邊備份，再到主畫面版還原。</div></div>`;
+      <div class="note">iPad 小提醒：用 Safari 開的網頁，如果 7 天都沒打開，Safari 可能會清掉紀錄。按「分享」→「加入主畫面」，從主畫面開就不會被清。<br>沒有網路也能用：打開過的網頁、看過的成語漫畫，還有本週成語和收藏的漫畫，都會存在這台裝置上。要注意：主畫面版和 Safari 的紀錄是分開放的，第一次改用主畫面版時，先在 Safari 這邊備份，再到主畫面版還原。</div></div>`;
   const re = () => { saveKids(); Q = null; renderWeek(); renderKidBits(); renderMe(); };
   $('#kName').addEventListener('change', (ev) => { k.name = ev.target.value.trim().slice(0, 12); re(); });
   $('#kGrade').addEventListener('change', (ev) => { k.grade = Number(ev.target.value); k.gs = true; re(); });
@@ -929,6 +929,13 @@ $('#filters').addEventListener('click', (ev) => {
   if (!ev.target.closest('button.chip') || !D) return;
   location.hash = enc(D.entries[Math.floor(Math.random() * D.entries.length)].w);
 });
+// 離線：用 sw.js 把網頁、資料、看過的漫畫存在這台裝置；本週成語和收藏的漫畫先存起來
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => {
+    const go = () => { if (!D) return setTimeout(go, 1000); [...new Set([...WEEK, ...(me().fav || [])])].filter((w) => K[w]?.故事?.length === 4).forEach((w) => fetch(`comics/${enc(w)}.webp`).catch(() => {})); };
+    setTimeout(go, 3000);
+  }).catch(() => {});
+}
 load().catch((err) => { $('#count').textContent = '資料載入失敗，請重新整理。' + err; });
 </script>
 </body>
