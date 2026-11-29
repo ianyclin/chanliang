@@ -252,7 +252,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TONES = /[ˊˇˋ˙\s　]/g;
 let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BOOKROWS = [], START = [], BACK = {};
-let PREVWEEKS = [], TYPO = {}; // 前兩週的成語、錯字題資料
+let PREVWEEKS = [], TYPO = {}, BANK = {}; // 前兩週的成語、錯字題資料
 let CAL = {}, PATH = [], PATHWEEKS = [], WEEKFIX = new Set(); // 家裡排的月曆（週一 → 成語）、公版學習路線、每週的主題、這週哪幾個是「補一下」
 let WEEKMODE = 'now'; // now＝本週、next＝還沒開始（顯示下一週）、old＝路線全部學完了（複習最後一週）
 const WKNAME = { now: '本週', next: '本週', old: '' };
@@ -303,6 +303,7 @@ async function load() {
     d.entries.push({ w, zy: t.zy, py: t.py, k: t.zy.split('（變）')[0].replace(/[ˊˇˋ˙　\s]/g, ''), 釋: '', 用: [], 近: t.簡?.近 || [], 反: t.簡?.反 || [], 參: [], 辨例: [], 形音: '', 同: '', 異: '', 典: '', tb: t });
     k[w] = { 話: t.話, 故事: t.故事, 例: t.例, 畫: t.畫, 名: t.名 };
   }
+  BANK = await fetch('quiz.json').then((r) => r.json()).then((x) => x.題 || {}).catch(() => ({})); // 固定題庫（有的成語用這裡的題目和選項）
   const typoTxt = await fetch('../data/成語錯字.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
   const startTxt = await fetch('../data/成語起點.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
   d.entries.sort((a, b) => (a.k < b.k ? -1 : a.k > b.k ? 1 : 0)); // 照注音排，上一個／下一個比較好找
@@ -579,7 +580,7 @@ function qWrong() { return { ...me().wrong }; } // 每個小孩自己的答錯�
 function qSaveWrong(o) { me().wrong = o; saveKids(); }
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 let Q = null;
-function qExamples(w) { return (K[w]?.例 || []).filter((s) => s.includes(w)); }
+function qExamples(w) { return BANK[w]?.填?.length ? BANK[w].填.map((f) => f.s) : (K[w]?.例 || []).filter((s) => s.includes(w)); }
 function qTypes(w) { const t = ['mean']; if (qExamples(w).length) t.push('fill'); if (TYPO[w]) t.push('typo'); return t; }
 function makeQuestion(w, type, pool) {
   const others = shuffle(pool.filter((x) => x !== w)).slice(0, 3);
@@ -587,9 +588,12 @@ function makeQuestion(w, type, pool) {
     const t = shuffle(TYPO[w])[0], chars = [...w]; chars[t.i] = t.bad;
     return { w, type, chars, ans: t.i };
   }
-  const opts = shuffle([w, ...others]);
-  if (type === 'fill') return { w, type, text: shuffle(qExamples(w))[0].split(w).join('＿＿＿＿'), opts };
-  return { w, type, text: K[w]?.話 || meaning(E[w]), opts };
+  const b = BANK[w];
+  if (type === 'fill') {
+    const f = b?.填?.length ? shuffle(b.填)[0] : { s: shuffle(qExamples(w))[0], o: others };
+    return { w, type, text: f.s.split(w).join('＿＿＿＿'), opts: shuffle([w, ...f.o.slice(0, 3)]) };
+  }
+  return { w, type, text: K[w]?.話 || meaning(E[w]), opts: shuffle([w, ...(b?.意?.length === 3 ? b.意 : others)]) };
 }
 function startQuiz() {
   if (!WEEK.length) { Q = null; $('#quiz').innerHTML = '<div class="card">這週還沒有排成語，沒辦法出題。<br><a href="#">回成語首頁</a></div>'; return; }
@@ -645,6 +649,7 @@ function answerQ(btn) {
   qSaveWrong(wrong);
   const fix = q.type === 'typo' ? `正確寫法是「${esc(q.w)}」，「${esc(q.chars[q.ans])}」要寫成「${esc([...q.w][q.ans])}」。` : `答案是「${esc(q.w)}」：${pn(K[q.w]?.話 || '', q.w)}`;
   $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : '答錯了，沒關係！'} ${ok && q.type !== 'typo' ? '' : fix}${ok ? '' : ` <a href="#${enc(q.w)}">去看故事</a>`}</div>
+    <div class="src" style="text-align:right"><a href="mailto:hello@sanbaofang.com?subject=${enc('成語題目回報：' + q.w)}&body=${enc(`題目（${QLABEL[q.type]}）：${q.type === 'typo' ? q.chars.join('') : q.text}\n選項：${q.type === 'typo' ? '' : q.opts.join('、')}\n答案：${q.w}\n哪裡怪怪的：`)}">這題怪怪的？告訴我們</a></div>
     <button class="next">${Q.i + 1 < Q.qs.length ? '下一題' : '看結果'}</button>`;
   $('#fb .next').addEventListener('click', () => { Q.i++; renderQ(); window.scrollTo(0, 0); });
 }
