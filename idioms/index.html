@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>展諒的成語</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="成語">
 <link rel="apple-touch-icon" href="../icon.png">
 <link rel="icon" type="image/png" href="../favicon.png">
 <style>
@@ -121,13 +124,16 @@
   .srow .txt { flex: 1; font-size: 20px; line-height: 1.6; }
   .srow .num { display: inline-block; background: var(--kid); color: #fff; border-radius: 50%; width: 28px; height: 28px; text-align: center; line-height: 28px; font-size: 16px; font-weight: 800; margin-right: 6px; }
   @media (max-width: 480px) { .srow .txt { font-size: 17px; } }
+  /* 私名號：人名、國名、地名、朝代名下面畫一條線，跟課本一樣 */
+  .pn { text-decoration: none; border-bottom: 2px solid currentColor; padding-bottom: 1px; margin: 0 2px; }
+  .blank { white-space: nowrap; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
     <a class="back" href="../">← 回今日清單</a>
-    <span><a class="back" href="#" id="homeLink">🔎 找成語</a> <a class="kidbtn" href="#me" id="kidLink">🐯</a></span>
+    <span><a class="back hide" href="#" id="homeLink">📚 成語首頁</a> <a class="kidbtn" href="#me" id="kidLink">🐯</a></span>
   </div>
 
   <div id="home">
@@ -135,20 +141,19 @@
     <div id="weekSec" class="hide">
       <h2 id="weekTitle">⭐ 本週成語</h2>
       <div class="week" id="week"></div>
-      <div class="hint">週末作文挑一個用進去！</div>
-      <a class="quizbtn" href="#quiz">🎯 小測驗</a>
+      <div class="hint" id="weekHint">週末作文挑一個用進去！</div>
+      <a class="quizbtn" href="#quiz" id="quizGo">🎯 小測驗</a>
     </div>
-    <div id="bkRemind" class="hide card" style="background:#fff8e1"></div>
     <div id="mySec" class="hide"><h2 id="myTitle">📗 我的課本語詞</h2><div class="links" id="myBook"></div></div>
     <div id="seenSec" class="hide"><h2>👀 最近看過</h2><div class="links" id="seen"></div></div>
     <h2>🔎 找成語</h2>
     <div class="search"><input id="q" type="search" placeholder="打字、注音或意思都可以" autocomplete="off"></div>
     <div class="chips" id="filters">
-      <button class="chip on" data-f="all">全部</button>
       <button class="chip" data-f="rand">🎲 隨便抽一個</button>
     </div>
     <div class="hint" id="count"></div>
     <div class="card list" id="list" style="padding:0"></div>
+    <div id="bkRemind" class="hide card" style="background:#fff8e1;margin-top:18px"></div>
   </div>
 
   <div id="entry" class="hide"></div>
@@ -169,8 +174,24 @@
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const TONES = /[ˊˇˋ˙\s　]/g;
-let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BOOKROWS = [], START = [], BACK = {}, filter = 'all';
+let D, E = {}, K = {}, ALIAS = {}, WEEK = [], BOOK = {}, BOOKROWS = [], START = [], BACK = {};
 let PREVWEEKS = [], TYPO = {}; // 前兩週的成語、錯字題資料
+let WEEKMODE = 'now'; // now＝本週、next＝還沒開始（顯示下一週）、old＝後面還沒排（先複習最後一週）
+const WKNAME = { now: '本週', next: '下週', old: '' };
+const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
+const enc = encodeURIComponent;
+const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+// 私名號：把這個成語的專有名詞（K[w].名）畫底線。書名號裡面和成語本身不畫；「秦|軍」表示只有後面接「軍」的「秦」才畫
+function pn(s, w) {
+  s = String(s ?? '');
+  const names = K[w]?.名;
+  if (!Array.isArray(names) || !names.length) return esc(s);
+  const alts = [...names].sort((a, b) => b.split('|')[0].length - a.split('|')[0].length).map((n) => { const [x, ctx] = n.split('|'); return rx(x) + (ctx ? `(?=${rx(ctx)})` : ''); });
+  const re = new RegExp(`《[^》]*》|〈[^〉]*〉|${rx(w)}|(${alts.join('|')})`, 'g');
+  let out = '', last = 0, m;
+  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + (m[1] ? `<u class="pn">${esc(m[1])}</u>` : esc(m[0])); last = m.index + m[0].length; }
+  return out + esc(s.slice(last));
+}
 
 function parseCSV(t) {
   const rows = t.replace(/^﻿/, '').trim().split(/\r?\n/).map((l) => l.split(','));
@@ -188,17 +209,17 @@ async function load() {
   const bust = 'v=' + Date.now();
   const [d, k, wk, bk, tb] = await Promise.all([
     fetch('data.json').then((r) => r.json()),
-    fetch('kids.json?' + bust).then((r) => r.json()).catch(() => ({})),
+    fetch('kids.json').then((r) => r.json()).catch(() => ({})),
     fetch('../data/成語週.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => ''),
     fetch('../data/成語課本.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => ''),
-    fetch('textbook.json?' + bust).then((r) => r.json()).catch(() => ({})),
+    fetch('textbook.json').then((r) => r.json()).catch(() => ({})),
   ]);
   // 課本語詞：成語典沒收、課本有的四字詞，用同樣的頁面顯示（沒有成語典原文）
   const have = new Set(d.entries.map((e) => e.w));
   for (const [w, t] of Object.entries(tb)) {
     if (have.has(w)) continue;
     d.entries.push({ w, zy: t.zy, py: t.py, k: t.zy.split('（變）')[0].replace(/[ˊˇˋ˙　\s]/g, ''), 釋: '', 用: [], 近: t.簡?.近 || [], 反: t.簡?.反 || [], 參: [], 辨例: [], 形音: '', 同: '', 異: '', 典: '', tb: t });
-    k[w] = { 話: t.話, 故事: t.故事, 例: t.例, 畫: t.畫 };
+    k[w] = { 話: t.話, 故事: t.故事, 例: t.例, 畫: t.畫, 名: t.名 };
   }
   const typoTxt = await fetch('../data/成語錯字.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
   const startTxt = await fetch('../data/成語起點.csv?' + bust).then((r) => r.ok ? r.text() : '').catch(() => '');
@@ -216,15 +237,20 @@ async function load() {
   BOOKROWS.forEach((r) => { const w = resolve(r['成語典主條'] || r['語詞']); if (w) (BOOK[w] ||= []).push(`${r['版本']}${r['冊別']}第${r['課次']}課`); });
   // 本週：週一日期 <= 今天 的最後一週，且在 7 天內
   const t = todayDate(), rows = parseCSV(wk).filter((r) => r['週一'] && r['成語']);
-  const mondays = [...new Set(rows.map((r) => r['週一']))].sort().filter((m) => new Date(m + 'T00:00:00') <= t);
+  const allMondays = [...new Set(rows.map((r) => r['週一']))].sort(), md = (m) => m.slice(5).replace('-', '/');
+  const mondays = allMondays.filter((m) => new Date(m + 'T00:00:00') <= t);
   let cur = mondays[mondays.length - 1];
   if (cur && (t - new Date(cur + 'T00:00:00')) / 864e5 >= 7) cur = null;
-  if (!cur) { // 還沒到第一週：顯示最近的下一週
-    const next = [...new Set(rows.map((r) => r['週一']))].sort().find((m) => new Date(m + 'T00:00:00') > t);
-    if (next) { cur = next; $('#weekTitle').textContent = `⭐ 下週成語（${next.slice(5).replace('-', '/')} 起）`; }
+  if (!cur) {
+    const next = allMondays.find((m) => new Date(m + 'T00:00:00') > t);
+    if (next) { cur = next; WEEKMODE = 'next'; $('#weekTitle').textContent = `⭐ 下週成語（${md(next)} 起）`; } // 還沒到：顯示最近的下一週
+    else if (allMondays.length) { // 後面還沒排：不要整塊消失，先複習最後排的那一週
+      cur = allMondays[allMondays.length - 1]; WEEKMODE = 'old';
+      $('#weekTitle').textContent = `⭐ 複習：${md(cur)} 那一週的成語`; $('#weekHint').textContent = '新的成語還沒排好，先複習這一週的。';
+    }
   }
   WEEK = rows.filter((r) => r['週一'] === cur).map((r) => resolve(r['成語'])).filter(Boolean);
-  const prevMondays = [...new Set(rows.map((r) => r['週一']))].sort().filter((m) => cur && m < cur).slice(-2);
+  const prevMondays = allMondays.filter((m) => cur && m < cur).slice(-2);
   PREVWEEKS = rows.filter((r) => prevMondays.includes(r['週一'])).map((r) => resolve(r['成語'])).filter((w) => w && !WEEK.includes(w));
   parseCSV(typoTxt).forEach((r) => { const w = resolve(r['成語']), i = Number(r['位置']) - 1; if (w && [...w][i] === r['正字'] && r['錯字']) (TYPO[w] ||= []).push({ i, bad: r['錯字'] }); });
   START = parseCSV(startTxt).map((r) => resolve(r['成語'])).filter(Boolean);
@@ -237,19 +263,16 @@ function meaning(e) { const k = K[e.w]; return k && k.話 ? k.話 : (e.用[0]?.�
 function renderWeek() {
   if (!WEEK.length) return;
   $('#weekSec').classList.remove('hide');
-  const DAYS = ['星期一', '星期二', '星期三', '星期四', '星期五', '星期六', '星期日'];
   const ti = (todayDate().getDay() + 6) % 7; // 0 = 星期一
-  const isThisWeek = !$('#weekTitle').textContent.includes('下週');
+  const isThisWeek = WEEKMODE === 'now';
   const fw = fixWord();
-  $('#week').innerHTML = (fw ? `<a class="wk fix" href="#${encodeURIComponent(fw)}"><i>補一下</i><b>${esc(fw)}</b><span>${esc(meaning(E[fw]))}</span></a>` : '') + WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
+  $('#week').innerHTML = (fw && !WEEK.includes(fw) ? `<a class="wk fix" href="#${encodeURIComponent(fw)}"><i>補一下</i><b>${esc(fw)}</b><span>${esc(meaning(E[fw]))}</span></a>` : '') + WEEK.map((w, i) => `<a class="wk${isThisWeek && i === ti ? ' now' : ''}" href="#${encodeURIComponent(w)}"><i>${WEEK.length === 7 ? DAYS[i] : ''}${isThisWeek && i === ti ? '・今天' : ''}</i><b>${esc(w)}</b><span>${esc(meaning(E[w]))}</span></a>`).join('');
 }
 
 function search(q) {
   q = q.trim();
-  let list = D.entries;
-  if (filter === 'kid') list = list.filter((e) => K[e.w]);
-  if (filter === 'book') list = list.filter((e) => BOOK[e.w]);
-  if (!q) return filter === 'all' ? [] : list;
+  if (!q) return [];
+  const list = D.entries;
   const qz = q.replace(TONES, '');
   const isZy = /^[ㄅ-ㄩ]+$/.test(qz);
   const aliasHits = new Set(Object.entries(ALIAS).filter(([a]) => a.includes(q)).map(([, m]) => m));
@@ -270,14 +293,14 @@ function search(q) {
 }
 function renderList() {
   const q = $('#q').value, res = search(q);
-  if (!q.trim() && filter === 'all') {
+  if (!q.trim()) {
     const ntb = D.entries.filter((e) => e.tb).length;
     $('#count').textContent = `成語典的主要成語 ${D.entries.length - ntb} 個，加上課本語詞 ${ntb} 個，每一個都有小學生版。`;
     $('#list').innerHTML = ''; $('#list').classList.add('hide'); return;
   }
   $('#list').classList.remove('hide');
   $('#count').textContent = res.length ? `找到 ${res.length} 個${res.length > 80 ? '，先列前 80 個' : ''}` : '找不到，換個字試試看';
-  $('#list').innerHTML = res.slice(0, 80).map((e) => `<a class="row" href="#${encodeURIComponent(e.w)}"><span class="w">${esc(e.w)}</span>${WEEK.includes(e.w) ? '<span class="badge b-week">本週</span>' : ''}${e.tb ? '<span class="badge b-book">課本</span>' : ''}<span class="m">${esc(meaning(e))}</span></a>`).join('');
+  $('#list').innerHTML = res.slice(0, 80).map((e) => `<a class="row" href="#${encodeURIComponent(e.w)}"><span class="w">${esc(e.w)}</span>${WEEK.includes(e.w) && WKNAME[WEEKMODE] ? `<span class="badge b-week">${WKNAME[WEEKMODE]}</span>` : ''}${e.tb ? '<span class="badge b-book">課本</span>' : ''}<span class="m">${esc(meaning(e))}</span></a>`).join('');
 }
 
 function chip(n, cls) {
@@ -289,12 +312,16 @@ function linkify(s) { // 成語典釋義裡的 △「某某」 交叉參照
   return esc(s).replace(/「([^」]{2,12})」/g, (m, n) => resolve(n) && resolve(n) !== cur ? `「<a href="#${encodeURIComponent(resolve(n))}">${n}</a>」` : m).replace(/\n/g, '<br>');
 }
 function wordHTML(e) {
-  const chars = [...e.w], zy = e.zy.split('（變）')[0].trim().split(/[　\s]+/);
-  const ok = zy.length === chars.length;
-  return `<div class="word">${chars.map((c, i) => `<span class="ch"><span class="z">${ok ? esc(zy[i]) : ''}</span><span class="c">${esc(c)}</span></span>`).join('')}</div>
+  // 字上面的注音：「一」「不」會變調的，標念出來的音（課本也是這樣標），原來的音放下面小字
+  const zys = e.zy.split('（變）').map((x) => x.trim()), pys = e.py.split('（變）').map((x) => x.trim());
+  const read = zys[1] || zys[0], zy = read.split(/[　\s]+/);
+  const chars = [...e.w], isP = (c) => /[，、；。！？]/.test(c);
+  const ok = !/[（）]/.test(read) && zy.length === chars.filter((c) => !isP(c)).length; // 逗號不佔注音
+  let zi = 0;
+  return `<div class="word">${chars.map((c) => `<span class="ch"><span class="z">${ok && !isP(c) ? esc(zy[zi++]) : ''}</span><span class="c">${esc(c)}</span></span>`).join('')}</div>
     ${ok ? '' : `<div class="py">${esc(e.zy)}</div>`}
-    <div class="py">${esc(e.py.split('（變）')[0])}</div>
-    ${e.zy.includes('（變）') ? `<div class="variant">變音：${esc(e.zy.split('（變）')[1])}</div>` : ''}`;
+    <div class="py">${esc(ok ? (pys[1] || pys[0]) : e.py)}</div>
+    ${ok && zys[1] ? `<div class="variant">「一」「不」的音會跟著後面的字變，上面標的是念出來的音。原來的音：${esc(zys[0])}</div>` : ''}`;
 }
 function cmpTable(rows) {
   if (rows.length < 2) return '';
@@ -318,15 +345,14 @@ function renderEntry(w) {
   const k = K[w], back = BACK[w] || { 近: new Set(), 反: new Set() };
   const extraSyn = [...back.近].filter((x) => !e.近.some((n) => resolve(n) === x));
   const extraAnt = [...back.反].filter((x) => !e.反.some((n) => resolve(n) === x));
-  const idx = D.entries.indexOf(e), prev = D.entries[idx - 1], next = D.entries[idx + 1];
-  let h = `${wordHTML(e)}<div class="links">${WEEK.includes(w) ? '<span class="badge b-week">本週成語</span>' : ''}${e.tb ? '<span class="badge b-book">課本語詞</span>' : ''}${BOOK[w] ? `<span class="badge b-book">課本：${esc(BOOK[w].join('、'))}</span>` : ''}</div>`;
+  let h = `${wordHTML(e)}<div class="links">${WEEK.includes(w) && WKNAME[WEEKMODE] ? `<span class="badge b-week">${WKNAME[WEEKMODE]}成語</span>` : ''}${e.tb ? '<span class="badge b-book">課本語詞</span>' : ''}${BOOK[w] ? `<span class="badge b-book">課本：${esc(BOOK[w].join('、'))}</span>` : ''}</div>`;
   if (k) {
     h += `<div class="card kid"><div class="lbl">🌱 小學生版</div>
-      <div class="say">${esc(k.話)}</div>
-      ${k.提醒 ? `<div class="tip">💡 ${esc(k.提醒)}</div>` : ''}
-      ${k.故事?.length ? `<div class="lbl">📖 故事</div><ol class="story">${k.故事.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
+      <div class="say">${pn(k.話, w)}</div>
+      ${k.提醒 ? `<div class="tip">💡 ${pn(k.提醒, w)}</div>` : ''}
+      ${k.故事?.length ? `<div class="lbl">📖 故事</div><ol class="story">${k.故事.map((s) => `<li>${pn(s, w)}</li>`).join('')}</ol>` : ''}
       ${k.故事?.length === 4 ? `<img class="hide" src="comics/${encodeURIComponent(w)}.jpg" alt="" onload="comicRows(this)" onerror="this.remove()">` : ''}
-      ${k.例?.length ? `<div class="lbl">✏️ 可以這樣用</div>${k.例.map((s) => `<div class="ex">${esc(s)}</div>`).join('')}` : ''}</div>`;
+      ${k.例?.length ? `<div class="lbl">✏️ 可以這樣用</div>${k.例.map((s) => `<div class="ex">${pn(s, w)}</div>`).join('')}` : ''}</div>`;
   } else {
     h += `<div class="card nokid">這個成語還沒有小學生版。下面是成語典的原文，可以請爸爸媽媽一起看。</div>`;
   }
@@ -341,8 +367,7 @@ function renderEntry(w) {
     h += e.tb.簡 ? `<div class="card off"><div class="lbl">📕 教育部《國語辭典簡編本》原文</div><h3>釋義</h3><div>${esc(e.tb.簡.釋).replace(/\n/g, '<br>')}</div>
       <p class="src">這是課本裡的四字詞，教育部《成語典》沒有收，所以這裡放國語辭典的解釋。<a href="https://dict.concised.moe.edu.tw/search.jsp?word=${encodeURIComponent(w)}" target="_blank" rel="noopener">在國語辭典打開「${esc(w)}」</a></p></div>`
       : `<div class="card off"><p class="src">這是課本裡的四字詞，教育部《成語典》和《國語辭典簡編本》都沒有收。上面的注音是我們自己標的。</p></div>`;
-    h += `<div class="nav">${prev ? `<a class="back" href="#${encodeURIComponent(prev.w)}">← ${esc(prev.w)}</a>` : '<span></span>'}${next ? `<a class="back" href="#${encodeURIComponent(next.w)}">${esc(next.w)} →</a>` : ''}</div>`;
-    $('#entry').innerHTML = h; return;
+    $('#entry').innerHTML = h + navHTML(w); return;
   }
   h += `<div class="card off"><div class="lbl">📕 教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
@@ -362,13 +387,17 @@ function renderEntry(w) {
   if (e.參.length) h += `<h3>也可以說成</h3><div class="links">${e.參.map((n) => `<span class="lk ref">${esc(n)}</span>`).join('')}</div>`;
   if (e.典) h += `<details><summary>典故原文（給大人看）</summary><div class="src" style="margin:6px 0">出處：${esc(e.源.replace(/[＃※#*\d]/g, ' ').trim())}</div><div>${linkify(e.典)}</div></details>`;
   h += `<p class="src">原始條目：<a href="https://dict.idioms.moe.edu.tw/idiomView.jsp?ID=${e.id}" target="_blank" rel="noopener">在成語典打開「${esc(e.w)}」</a></p></div>`;
-  h += `<div class="nav">${prev ? `<a class="back" href="#${encodeURIComponent(prev.w)}">← ${esc(prev.w)}</a>` : '<span></span>'}${next ? `<a class="back" href="#${encodeURIComponent(next.w)}">${esc(next.w)} →</a>` : ''}</div>`;
-  $('#entry').innerHTML = h;
+  $('#entry').innerHTML = h + navHTML(w);
+}
+function navHTML(w) { // 本週成語：上一個、下一個照星期排；其他的照注音排
+  const wi = WEEK.indexOf(w), day = (i) => (WEEK.length === 7 ? DAYS[i] + ' ' : '');
+  const idx = D.entries.indexOf(E[w]);
+  const [p, n, pl, nl] = wi >= 0 ? [WEEK[wi - 1], WEEK[wi + 1], day(wi - 1), day(wi + 1)] : [D.entries[idx - 1]?.w, D.entries[idx + 1]?.w, '', ''];
+  return `<div class="nav">${p ? `<a class="back" href="#${enc(p)}">← ${pl}${esc(p)}</a>` : '<span></span>'}${n ? `<a class="back" href="#${enc(n)}">${nl}${esc(n)} →</a>` : ''}</div>`;
 }
 
 
-// ===== 小測驗：題目從本週 7 個出，再加前兩週和之前答錯的 =====
-const QKEY = 'idiomQuizWrong';
+// ===== 小測驗：題目從本週 7 個出，再加「補一下」、之前答錯的、前兩週的 =====
 function qWrong() { return { ...me().wrong }; } // 每個小孩自己的答錯紀錄（舊的 idiomQuizWrong 第一次會搬進來）
 function qSaveWrong(o) { me().wrong = o; saveKids(); }
 const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -386,12 +415,17 @@ function makeQuestion(w, type, pool) {
   return { w, type, text: K[w]?.話 || meaning(E[w]), opts };
 }
 function startQuiz() {
-  if (!WEEK.length) { $('#quiz').innerHTML = '<div class="card">這週還沒有排成語，沒辦法出題。</div>'; return; }
-  const wrong = qWrong();
-  const extra = shuffle([...new Set([...Object.keys(wrong).map(resolve).filter(Boolean), ...PREVWEEKS])].filter((w) => !WEEK.includes(w)));
-  const targets = shuffle(WEEK).concat(extra.slice(0, 10 - WEEK.length)).slice(0, 10);
+  if (!WEEK.length) { Q = null; $('#quiz').innerHTML = '<div class="card">這週還沒有排成語，沒辦法出題。<br><a href="#">回成語首頁</a></div>'; return; }
+  const wrong = qWrong(), slots = Math.max(0, 10 - WEEK.length), fw = fixWord();
+  // 複習的名額：先放「補一下」那個，再放答錯最多次的，另外至少留一格給前兩週的成語
+  const first = fw && !WEEK.includes(fw) ? [fw] : [];
+  const wr = shuffle([...new Set(Object.keys(wrong).map(resolve))].filter((w) => w && !WEEK.includes(w) && !first.includes(w))).sort((a, b) => (wrong[b] || 0) - (wrong[a] || 0));
+  const pv = shuffle(PREVWEEKS.filter((w) => !wr.includes(w) && !first.includes(w)));
+  const nPrev = Math.min(pv.length, Math.max(1, slots - first.length - wr.length));
+  const review = [...first, ...wr.slice(0, Math.max(0, slots - first.length - nPrev)), ...pv.slice(0, nPrev)].slice(0, slots);
+  const targets = shuffle(WEEK).slice(0, 10).concat(review);
   const pool = [...new Set([...WEEK, ...PREVWEEKS])];
-  if (pool.length < 4) pool.push(...shuffle(D.entries.filter((e) => K[e.w]).map((e) => e.w)).slice(0, 4 - pool.length));
+  if (pool.length < 4) pool.push(...shuffle(D.entries.filter((e) => K[e.w] && !pool.includes(e.w)).map((e) => e.w)).slice(0, 4 - pool.length));
   // 每個成語先出一題；不滿 10 題時，同一個成語可以再出，但一定換題型（同成語＋同題型不會出兩次）
   const used = { mean: 0, fill: 0, typo: 0 }, picked = [], has = new Set();
   const pick = (w) => { const ts = qTypes(w).filter((t) => !has.has(w + t)).sort((a, b) => used[a] - used[b] || Math.random() - 0.5); if (!ts.length) return false; used[ts[0]]++; has.add(w + ts[0]); picked.push([w, ts[0]]); return true; };
@@ -401,7 +435,13 @@ function startQuiz() {
   let order = shuffle(picked);
   for (let tries = 0; tries < 50 && order.some((x, i) => i && x[0] === order[i - 1][0]); tries++) order = shuffle(picked);
   const qs = order.map(([w, t]) => makeQuestion(w, t, pool));
-  Q = { qs, i: 0, firstTry: {}, missed: new Set(), requeued: new Set(), total: qs.length };
+  Q = { kid: me().id, qs, i: 0, asked: new Set(), missed: new Set(), requeued: new Set(), total: qs.length, pool };
+  renderQ();
+}
+// 做到一半跑去看故事再回來：接著做，不重新出題（要重新開始是按首頁的「小測驗」或「再測一次」）
+function resumeQuiz() {
+  if (!Q || Q.kid !== me().id) return startQuiz();
+  if (Q.qs[Q.i]?.done) Q.i++;
   renderQ();
 }
 const QLABEL = { mean: '看意思，選成語', fill: '句子裡應該填哪個成語？', typo: '哪一個字寫錯了？點它！' };
@@ -409,35 +449,36 @@ function renderQ() {
   const q = Q.qs[Q.i];
   if (!q) return renderQEnd();
   let body = '';
-  if (q.type === 'typo') body = `<div class="qtext" style="text-align:center;font-size:18px;font-weight:400">${esc(K[q.w]?.話 || '')}</div><div class="chars">${q.chars.map((c, i) => `<button class="opt" data-i="${i}">${esc(c)}</button>`).join('')}</div>`;
-  else body = `<div class="qtext">${esc(q.text)}</div><div class="opts">${q.opts.map((o) => `<button class="opt" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
-  $('#quiz').innerHTML = `<h1>🎯 小測驗</h1><div class="qhead"><span>第 ${Math.min(Q.i + 1, Q.total)} 題／共 ${Q.total} 題${Q.i >= Q.total ? '（再練一次）' : ''}</span><span>${WEEK.includes(q.w) ? '本週' : '複習'}</span></div>
+  if (q.type === 'typo') body = `<div class="qtext" style="text-align:center;font-size:18px;font-weight:400">${pn(K[q.w]?.話 || '', q.w)}</div><div class="chars">${q.chars.map((c, i) => `<button class="opt" data-i="${i}">${esc(c)}</button>`).join('')}</div>`;
+  else body = `<div class="qtext">${pn(q.text, q.w).split('＿＿＿＿').join('<span class="blank">＿＿＿＿</span>')}</div><div class="opts">${q.opts.map((o) => `<button class="opt" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>`;
+  $('#quiz').innerHTML = `<h1>🎯 小測驗</h1><div class="qhead"><span>第 ${Math.min(Q.i + 1, Q.total)} 題／共 ${Q.total} 題${Q.i >= Q.total ? '（再練一次）' : ''}</span><span>${WEEK.includes(q.w) && WKNAME[WEEKMODE] ? WKNAME[WEEKMODE] : '複習'}</span></div>
     <div class="card"><div class="qtype">${QLABEL[q.type]}</div>${body}<div id="fb"></div></div>`;
   $('#quiz').querySelectorAll('.opt').forEach((b) => b.addEventListener('click', () => answerQ(b)));
 }
 function answerQ(btn) {
-  const q = Q.qs[Q.i]; if (q.done) return; q.done = true;
+  const q = Q.qs[Q.i]; if (!q || q.done) return; q.done = true;
   const ok = q.type === 'typo' ? Number(btn.dataset.i) === q.ans : btn.dataset.w === q.w;
   const btns = [...$('#quiz').querySelectorAll('.opt')];
   btns.forEach((b) => { if (q.type === 'typo' ? Number(b.dataset.i) === q.ans : b.dataset.w === q.w) b.classList.add('right'); });
   if (!ok) btn.classList.add('wrong');
-  if (!(q.w in Q.firstTry)) Q.firstTry[q.w] = ok;
+  Q.asked.add(q.w);
   const wrong = qWrong();
-  if (ok) { if (wrong[q.w]) { wrong[q.w]--; if (wrong[q.w] <= 0) delete wrong[q.w]; } }
-  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); const done = Q.qs.filter((x) => x.w === q.w).map((x) => x.type), fresh = qTypes(q.w).filter((t) => !done.includes(t)), alt = fresh.length ? fresh : qTypes(q.w).filter((t) => t !== q.type); Q.qs.push(makeQuestion(q.w, alt.length ? shuffle(alt)[0] : q.type, [...new Set([...WEEK, ...PREVWEEKS])])); } }
+  if (ok) { if (wrong[q.w] && !Q.missed.has(q.w)) { wrong[q.w]--; if (wrong[q.w] <= 0) delete wrong[q.w]; } } // 這一回答錯過的，「再練一次」答對不算，要下一回答對才從紀錄拿掉
+  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); const done = Q.qs.filter((x) => x.w === q.w).map((x) => x.type), fresh = qTypes(q.w).filter((t) => !done.includes(t)), alt = fresh.length ? fresh : qTypes(q.w).filter((t) => t !== q.type); Q.qs.push(makeQuestion(q.w, alt.length ? shuffle(alt)[0] : q.type, Q.pool)); } }
   qSaveWrong(wrong);
-  const fix = q.type === 'typo' ? `正確寫法是「${esc(q.w)}」，「${esc(q.chars[q.ans])}」要寫成「${esc([...q.w][q.ans])}」。` : `答案是「${esc(q.w)}」：${esc(K[q.w]?.話 || '')}`;
-  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : '再想想看～'} ${ok && q.type !== 'typo' ? '' : fix}${ok ? '' : ` <a href="#${encodeURIComponent(q.w)}">看漫畫</a>`}</div>
+  const fix = q.type === 'typo' ? `正確寫法是「${esc(q.w)}」，「${esc(q.chars[q.ans])}」要寫成「${esc([...q.w][q.ans])}」。` : `答案是「${esc(q.w)}」：${pn(K[q.w]?.話 || '', q.w)}`;
+  $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : '答錯了，沒關係！'} ${ok && q.type !== 'typo' ? '' : fix}${ok ? '' : ` <a href="#${enc(q.w)}">去看故事</a>`}</div>
     <button class="next">${Q.i + 1 < Q.qs.length ? '下一題' : '看結果'}</button>`;
   $('#fb .next').addEventListener('click', () => { Q.i++; renderQ(); window.scrollTo(0, 0); });
 }
 function renderQEnd() {
-  const weekOk = WEEK.filter((w) => Q.firstTry[w] === true).length, weekAsked = WEEK.filter((w) => w in Q.firstTry).length;
+  const asked = WEEK.filter((w) => Q.asked.has(w)), okN = asked.filter((w) => !Q.missed.has(w)).length; // 同一個成語出好幾題，全部答對才算對
   const miss = [...Q.missed];
   $('#quiz').innerHTML = `<h1>🎯 小測驗</h1><div class="card" style="text-align:center">
-    <div style="font-size:24px;font-weight:800;margin:6px 0">本週 ${weekAsked} 個成語，一次就答對 ${weekOk} 個${weekOk === weekAsked ? ' 🎉' : ''}</div>
-    ${miss.length ? `<div class="hint">要再看一下的：</div><div class="links" style="justify-content:center">${miss.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div><div class="hint">答錯的下次小測驗會再出現。</div>` : '<div class="hint">全部都會了！</div>'}
-    <button class="next" id="again">再測一次</button></div>`;
+    <div style="font-size:24px;font-weight:800;margin:6px 0">${WKNAME[WEEKMODE] ? WKNAME[WEEKMODE] + ' ' : '這 '}${asked.length} 個成語，答對 ${okN} 個${okN === asked.length ? ' 🎉' : ''}</div>
+    ${miss.length ? `<div class="hint">要再看一下的：</div><div class="links" style="justify-content:center">${miss.map((w) => `<a class="lk syn" href="#${enc(w)}">${esc(w)}</a>`).join('')}</div><div class="hint">答錯的，之後的小測驗會再考。</div>` : '<div class="hint">全部都會了！</div>'}
+    <button class="next" id="again">再測一次</button>
+    <a class="next" href="#" style="display:block;text-decoration:none;text-align:center;background:#eee;color:var(--ink)">回成語首頁</a></div>`;
   $('#again').addEventListener('click', () => { startQuiz(); window.scrollTo(0, 0); });
 }
 
@@ -445,19 +486,34 @@ function renderQEnd() {
 const PKEY = 'idiomKids', AVATARS = ['🐯', '🐰', '🐼', '🦊', '🐸', '🐧', '🦁', '🐨', '🐶', '🐱'];
 const PRESSES = ['南一', '康軒', '翰林'];
 function newKid(n) { return { id: 'k' + Date.now().toString(36) + n, name: '', av: AVATARS[n % AVATARS.length], grade: 3, press: '', wrong: {}, seen: {}, start: null, fix: [] }; }
+// 讀進來的紀錄（這台裝置存的、或還原的備份）一律整理過再用：格式不對的欄位丟掉，不讓怪資料弄壞網頁
+function numMap(o) { return Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([w, n]) => w.length <= 24 && Number.isFinite(Number(n)) && Number(n) > 0).map(([w, n]) => [w, Number(n)])); }
+function cleanKids(s) {
+  if (!s || typeof s !== 'object' || !Array.isArray(s.list)) return null;
+  const strs = (a) => (Array.isArray(a) ? a : []).filter((w) => typeof w === 'string' && w.length <= 24).slice(0, 500);
+  const ids = new Set();
+  const list = s.list.filter((k) => k && typeof k === 'object').slice(0, 12).map((k, i) => {
+    const id = typeof k.id === 'string' && /^[a-z0-9]{1,24}$/i.test(k.id) && !ids.has(k.id) ? k.id : 'k' + Date.now().toString(36) + 'r' + i;
+    ids.add(id);
+    const st = k.start && typeof k.start === 'object' ? { at: Number(k.start.at) || 0, n: Number(k.start.n) || 0, missed: strs(k.start.missed) } : null;
+    return { id, name: String(k.name ?? '').slice(0, 12), av: AVATARS.includes(k.av) ? k.av : AVATARS[i % AVATARS.length], grade: [1, 2, 3, 4, 5, 6].includes(Number(k.grade)) ? Number(k.grade) : 3,
+      press: PRESSES.includes(k.press) ? k.press : '', wrong: numMap(k.wrong), seen: numMap(k.seen), start: st, fix: strs(k.fix) };
+  });
+  if (!list.length) return null;
+  return { cur: list.some((k) => k.id === s.cur) ? s.cur : list[0].id, list, backupAt: Number(s.backupAt) || null, firstAt: Number(s.firstAt) || null };
+}
 function loadKids() {
   let s = null;
-  try { s = JSON.parse(localStorage.getItem(PKEY) || 'null'); } catch (e) { /* 讀不到就重建 */ }
-  if (!s || !Array.isArray(s.list) || !s.list.length) {
+  try { s = cleanKids(JSON.parse(localStorage.getItem(PKEY) || 'null')); } catch (e) { /* 讀不到就重建 */ }
+  if (!s) {
     const k = newKid(0); k.press = '南一';
-    try { k.wrong = JSON.parse(localStorage.getItem('idiomQuizWrong') || '{}'); } catch (e) { /* 舊紀錄讀不到就算了 */ }
-    s = { cur: k.id, list: [k], backupAt: null };
+    try { k.wrong = numMap(JSON.parse(localStorage.getItem('idiomQuizWrong') || '{}')); } catch (e) { /* 舊紀錄讀不到就算了 */ }
+    s = { cur: k.id, list: [k], backupAt: null, firstAt: null };
   }
-  s.list.forEach((k) => { k.wrong ||= {}; k.seen ||= {}; k.fix ||= []; });
   return s;
 }
 let KIDS = loadKids();
-function saveKids() { try { localStorage.setItem(PKEY, JSON.stringify(KIDS)); } catch (e) { /* 存不了就算了 */ } }
+function saveKids() { KIDS.firstAt ||= Date.now(); try { localStorage.setItem(PKEY, JSON.stringify(KIDS)); } catch (e) { /* 存不了就算了 */ } }
 function me() { return KIDS.list.find((k) => k.id === KIDS.cur) || KIDS.list[0]; }
 function kidLabel(k) { return `${k.av} ${k.name || '小朋友'}`; }
 function semester() { const m = todayDate().getMonth() + 1; return m >= 8 || m <= 1 ? '上' : '下'; }
@@ -477,9 +533,10 @@ function renderKidBits() {
   $('#mySec').classList.toggle('hide', !ws.length);
   $('#myTitle').textContent = `📗 ${k.press || '三個版本'} ${k.grade}年級${semester()}學期的課本語詞`;
   $('#myBook').innerHTML = ws.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('');
-  // 備份提醒：有紀錄、而且 30 天沒備份
+  // 備份提醒（放在首頁最下面）：有紀錄，而且用了 7 天都沒備份過，或上次備份超過 30 天
   const has = KIDS.list.some((x) => Object.keys(x.wrong).length || Object.keys(x.seen).length > 5 || x.start);
-  const old = !KIDS.backupAt || (Date.now() - KIDS.backupAt) / 864e5 > 30;
+  const days = (t) => (Date.now() - t) / 864e5;
+  const old = KIDS.backupAt ? days(KIDS.backupAt) > 30 : days(KIDS.firstAt || Date.now()) > 7;
   $('#bkRemind').classList.toggle('hide', !(has && old));
   $('#bkRemind').innerHTML = `💾 紀錄只存在這台裝置上，${KIDS.backupAt ? '已經超過 30 天沒備份' : '還沒備份過'}。<a href="#me">去備份</a>`;
 }
@@ -491,6 +548,7 @@ function renderMe() {
   const k = me();
   const grades = [1, 2, 3, 4, 5, 6].map((g) => `<option value="${g}"${k.grade === g ? ' selected' : ''}>${g} 年級</option>`).join('');
   const press = ['', ...PRESSES].map((p) => `<option value="${p}"${k.press === p ? ' selected' : ''}>${p || '不知道／都看'}</option>`).join('');
+  const wl = Object.entries(k.wrong).map(([w, n]) => [resolve(w), n]).filter(([w]) => w).sort((a, b) => b[1] - a[1]);
   const st = k.start ? `做過了（${new Date(k.start.at).toLocaleDateString('zh-TW')}）：${k.start.n} 題裡不會 ${k.start.missed.length} 個${k.start.missed.length ? '，會在每週「補一下」慢慢補' : ' 🎉'}。` : '還沒做。';
   $('#me').innerHTML = `<h1>${esc(kidLabel(k))}</h1>
     <div class="card">
@@ -500,22 +558,24 @@ function renderMe() {
       <div class="note">年級和課本用來列出首頁的「課本語詞」。</div>
     </div>
     <div class="card"><h3 style="margin-top:0">🧭 起點小測驗</h3>
-      <div>${st}</div><div class="note">從一、二年級常見的成語抽 20 個，不會的可以按「不知道」。不會的成語會在本週成語旁邊多一格「補一下」。</div>
-      <div class="row2"><a class="sbtn" href="#start" style="text-decoration:none">${k.start ? '再做一次' : '開始'}</a></div></div>
+      <div>${st}</div><div class="note">20 個基礎成語（低年級課本和生活裡常見的），不會的可以按「不知道」。不會的成語會在本週成語旁邊多一格「補一下」。</div>
+      <div class="row2"><a class="sbtn" href="#start" id="stGo" style="text-decoration:none">${k.start ? '再做一次' : '開始'}</a></div></div>
+    <div class="card"><h3 style="margin-top:0">📝 還不熟的成語</h3>
+      ${wl.length ? `<div class="links">${wl.map(([w, n]) => `<a class="lk ant" href="#${enc(w)}">${esc(w)}${n > 1 ? `<small>×${n}</small>` : ''}</a>`).join('')}</div><div class="note">小測驗答錯過、還沒再答對的成語。之後的小測驗答對了，就會從這裡消失（×2 是要再答對 2 次）。</div>` : '<div>目前沒有。小測驗答錯的成語會列在這裡。</div>'}</div>
     <div class="card"><h3 style="margin-top:0">👨‍👩‍👧 這台裝置上的小朋友</h3>
       ${KIDS.list.map((x) => `<div class="kidrow"><b>${esc(kidLabel(x))}${x.id === k.id ? '（現在）' : ''}</b>${x.id === k.id ? '' : `<button class="sbtn gray" data-use="${x.id}">換這位</button>`}${KIDS.list.length > 1 ? `<button class="sbtn red" data-del="${x.id}">刪除</button>` : ''}</div>`).join('')}
       <div class="row2"><button class="sbtn" id="kAdd">＋ 加一個小朋友</button></div></div>
     <div class="card"><h3 style="margin-top:0">💾 備份和還原</h3>
       <div>紀錄（答錯的成語、看過的成語、起點小測驗、設定）只存在這台裝置上，不會上傳。換裝置或清除瀏覽器資料前，先備份。</div>
       <div class="note">上次備份：${KIDS.backupAt ? new Date(KIDS.backupAt).toLocaleString('zh-TW') : '還沒有'}</div>
-      <div class="row2"><button class="sbtn" id="bkFile">下載備份檔</button><button class="sbtn gray" id="bkCode">顯示備份碼</button></div>
+      <div class="row2"><button class="sbtn" id="bkFile">儲存備份檔</button><button class="sbtn gray" id="bkCode">顯示備份碼</button></div>
       <textarea id="bkText" class="hide" readonly></textarea>
       <h3>還原</h3>
-      <div class="row2"><input type="file" id="rsFile" accept=".json,application/json"></div>
+      <div class="row2"><input type="file" id="rsFile" accept=".txt,.json,text/plain,application/json"></div>
       <textarea id="rsText" placeholder="或把備份碼貼在這裡"></textarea>
       <div class="row2"><button class="sbtn" id="rsGo">用貼上的備份碼還原</button></div>
       <div id="rsMsg" class="note"></div>
-      <div class="note">📱 iPad 小提醒：用 Safari 開的網頁，如果 7 天都沒打開，Safari 可能會清掉紀錄。按「分享」→「加入主畫面」，從主畫面開就不會被清。</div></div>`;
+      <div class="note">📱 iPad 小提醒：用 Safari 開的網頁，如果 7 天都沒打開，Safari 可能會清掉紀錄。按「分享」→「加入主畫面」，從主畫面開就不會被清。要注意：主畫面版和 Safari 的紀錄是分開放的，第一次改用主畫面版時，先在 Safari 這邊備份，再到主畫面版還原。</div></div>`;
   const re = () => { saveKids(); renderKidBits(); renderMe(); };
   $('#kName').addEventListener('change', (ev) => { k.name = ev.target.value.trim().slice(0, 12); re(); });
   $('#kGrade').addEventListener('change', (ev) => { k.grade = Number(ev.target.value); re(); });
@@ -528,11 +588,21 @@ function renderMe() {
     KIDS.list = KIDS.list.filter((y) => y !== x); if (KIDS.cur === x.id) KIDS.cur = KIDS.list[0].id; re();
   }));
   $('#kAdd').addEventListener('click', () => { const n = newKid(KIDS.list.length); KIDS.list.push(n); KIDS.cur = n.id; re(); $('#kName').focus(); });
-  $('#bkFile').addEventListener('click', () => {
-    const blob = new Blob([backupJSON()], { type: 'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `成語紀錄備份_${ymd(todayDate())}.json`;
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    KIDS.backupAt = Date.now(); saveKids(); renderKidBits();
+  $('#stGo').addEventListener('click', () => { S = null; }); // 按這裡是重新做一次
+  $('#bkFile').addEventListener('click', async () => {
+    // iPad、手機用「分享」選單存（主畫面版不能直接下載檔案），電腦直接下載。存成 .txt，各種裝置都收
+    const name = `成語紀錄備份_${ymd(new Date())}.txt`, txt = backupJSON();
+    let done = false;
+    try {
+      const file = new File([txt], name, { type: 'text/plain' });
+      if (matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file] }); done = true; }
+    } catch (e) { if (e && e.name === 'AbortError') { $('#rsMsg').textContent = '沒有存，備份取消了。'; return; } }
+    if (!done) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain' })); a.download = `chengyu-backup-${ymd(new Date())}.txt`; // 下載用英文檔名，有些瀏覽器遇到中文檔名會變成沒有副檔名
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }
+    KIDS.backupAt = Date.now(); saveKids(); renderKidBits(); renderMe();
+    $('#rsMsg').textContent = '✅ 備份檔存好了。';
   });
   $('#bkCode').addEventListener('click', () => {
     const t = $('#bkText'); t.value = backupCode(); t.classList.remove('hide'); t.select();
@@ -544,45 +614,59 @@ function renderMe() {
   $('#rsGo').addEventListener('click', () => restore($('#rsText').value));
 }
 function backupJSON() { return JSON.stringify({ app: 'chanliang-idioms', v: 1, at: new Date().toISOString(), kids: KIDS }); }
-function backupCode() { return 'CY1:' + btoa(String.fromCharCode(...new TextEncoder().encode(backupJSON()))); }
+function backupCode() { // 分段轉，紀錄再多也不會壞
+  const b = new TextEncoder().encode(backupJSON()); let t = '';
+  for (let i = 0; i < b.length; i += 8192) t += String.fromCharCode.apply(null, b.subarray(i, i + 8192));
+  return 'CY1:' + btoa(t);
+}
 function restore(txt) {
   txt = (txt || '').trim();
   let obj = null;
   try {
-    if (txt.startsWith('CY1:')) txt = new TextDecoder().decode(Uint8Array.from(atob(txt.slice(4)), (c) => c.charCodeAt(0)));
+    if (txt.startsWith('CY1:')) txt = new TextDecoder().decode(Uint8Array.from(atob(txt.slice(4).replace(/\s+/g, '')), (c) => c.charCodeAt(0)));
     obj = JSON.parse(txt);
   } catch (e) { obj = null; }
-  if (!obj || obj.app !== 'chanliang-idioms' || !obj.kids || !Array.isArray(obj.kids.list) || !obj.kids.list.length) { $('#rsMsg').textContent = '❌ 看不懂這個備份，請確認是完整的備份檔或備份碼。'; return; }
-  if (!confirm(`要用 ${obj.at ? obj.at.slice(0, 10) : ''} 的備份取代這台裝置現在的紀錄嗎？`)) return;
-  KIDS = obj.kids; KIDS.list.forEach((k) => { k.wrong ||= {}; k.seen ||= {}; k.fix ||= []; }); if (!KIDS.list.some((k) => k.id === KIDS.cur)) KIDS.cur = KIDS.list[0].id;
+  const kids = obj && obj.app === 'chanliang-idioms' ? cleanKids(obj.kids) : null;
+  if (!kids) { $('#rsMsg').textContent = '❌ 看不懂這個備份，請確認是完整的備份檔或備份碼。'; return; }
+  if (!confirm(`要用 ${String(obj.at || '').slice(0, 10)} 的備份取代這台裝置現在的紀錄嗎？`)) return;
+  KIDS = kids; Q = null; S = null;
   saveKids(); renderKidBits(); renderMe(); renderWeek();
   $('#rsMsg').textContent = `✅ 還原好了，有 ${KIDS.list.length} 個小朋友的紀錄。`;
 }
 
-// ===== 起點小測驗：低年級常見成語，看意思選成語，可以按「不知道」 =====
+// ===== 起點小測驗：20 個基礎成語，看意思選成語，可以按「不知道」 =====
 let S = null;
 function startPlacement() {
   const pool = START.filter((w) => K[w]);
   const qs = shuffle(pool).slice(0, 20).map((w) => ({ w, text: K[w].話, opts: shuffle([w, ...shuffle(pool.filter((x) => x !== w)).slice(0, 3)]) }));
-  S = { qs, i: 0, missed: [] };
+  S = { kid: me().id, qs, i: 0, missed: [], saved: false };
+  renderS();
+}
+function resumePlacement() { // 做到一半或看完結果跑去看成語再回來：接著原來的，不重做
+  if (!S || S.kid !== me().id) return startPlacement();
+  if (S.qs[S.i]?.done) S.i++;
   renderS();
 }
 function renderS() {
   const q = S.qs[S.i];
   if (!q) {
-    const k = me();
-    k.start = { at: Date.now(), n: S.qs.length, missed: S.missed };
-    k.fix = [...new Set([...(k.fix || []), ...S.missed])];
-    S.missed.forEach((w) => { k.wrong[w] = Math.max(k.wrong[w] || 0, 1); });
-    saveKids(); renderKidBits(); renderWeek();
+    if (!S.saved) { // 結果只記一次
+      S.saved = true;
+      const k = me(), old = k.fix || [], right = S.qs.map((x) => x.w).filter((w) => !S.missed.includes(w));
+      right.forEach((w) => { if (old.includes(w)) delete k.wrong[w]; }); // 以前不會、這次會了：不用再補
+      k.start = { at: Date.now(), n: S.qs.length, missed: [...S.missed] };
+      k.fix = [...new Set([...old.filter((w) => !right.includes(w)), ...S.missed])];
+      S.missed.forEach((w) => { k.wrong[w] = Math.max(k.wrong[w] || 0, 1); });
+      saveKids(); renderKidBits(); renderWeek();
+    }
     $('#quiz').innerHTML = `<h1>🧭 起點小測驗</h1><div class="card" style="text-align:center">
       <div style="font-size:24px;font-weight:800;margin:6px 0">${S.qs.length} 個裡面會 ${S.qs.length - S.missed.length} 個${S.missed.length ? '' : ' 🎉'}</div>
-      ${S.missed.length ? `<div class="hint">還不會的：</div><div class="links" style="justify-content:center">${S.missed.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div><div class="hint">這些會在本週成語旁邊的「補一下」一個一個出現，小測驗也會出。</div>` : '<div class="hint">低年級的都會了，直接學本週成語吧！</div>'}
+      ${S.missed.length ? `<div class="hint">還不會的：</div><div class="links" style="justify-content:center">${S.missed.map((w) => `<a class="lk syn" href="#${encodeURIComponent(w)}">${esc(w)}</a>`).join('')}</div><div class="hint">這些會在本週成語旁邊的「補一下」一個一個出現，小測驗也會出。</div>` : '<div class="hint">基礎成語都會了，直接學本週成語吧！</div>'}
       <a class="next" href="#" style="display:block;text-decoration:none;text-align:center">回成語首頁</a></div>`;
     return;
   }
-  $('#quiz').innerHTML = `<h1>🧭 起點小測驗</h1><div class="qhead"><span>第 ${S.i + 1} 題／共 ${S.qs.length} 題</span><span>低年級</span></div>
-    <div class="card"><div class="qtype">看意思，選成語</div><div class="qtext">${esc(q.text)}</div>
+  $('#quiz').innerHTML = `<h1>🧭 起點小測驗</h1><div class="qhead"><span>第 ${S.i + 1} 題／共 ${S.qs.length} 題</span><span>基礎成語</span></div>
+    <div class="card"><div class="qtype">看意思，選成語</div><div class="qtext">${pn(q.text, q.w)}</div>
     <div class="opts">${q.opts.map((o) => `<button class="opt" data-w="${esc(o)}">${esc(o)}</button>`).join('')}</div>
     <button class="next" id="sNo" style="background:#eee;color:var(--ink)">不知道</button><div id="fb"></div></div>`;
   const go = (ok, btn) => {
@@ -599,20 +683,23 @@ function renderS() {
 }
 
 function route() {
-  const w = decodeURIComponent(location.hash.slice(1));
-  const r = resolve(w);
+  let w = location.hash.slice(1);
+  try { w = decodeURIComponent(w); } catch (e) { /* 網址怪怪的就當首頁 */ }
+  const r = resolve(w), tool = ['me', 'start', 'quiz'].includes(w);
   $('#quiz').classList.add('hide'); $('#me').classList.add('hide');
+  $('#homeLink').classList.toggle('hide', !tool && !r); // 不在首頁才顯示「成語首頁」
+  document.querySelector('footer').classList.toggle('hide', tool); // 測驗和設定頁不用放一長串出處
   if (w === 'me') {
     $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#me').classList.remove('hide');
     renderMe(); document.title = '小朋友設定'; window.scrollTo(0, 0); return;
   }
   if (w === 'start') {
     $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#quiz').classList.remove('hide');
-    startPlacement(); document.title = '起點小測驗'; window.scrollTo(0, 0); return;
+    resumePlacement(); document.title = '起點小測驗'; window.scrollTo(0, 0); return;
   }
   if (w === 'quiz') {
     $('#home').classList.add('hide'); $('#entry').classList.add('hide'); $('#quiz').classList.remove('hide');
-    startQuiz(); document.title = '成語小測驗'; window.scrollTo(0, 0); return;
+    resumeQuiz(); document.title = '成語小測驗'; window.scrollTo(0, 0); return;
   }
   if (r) {
     $('#home').classList.add('hide'); $('#entry').classList.remove('hide');
@@ -622,14 +709,18 @@ function route() {
   }
 }
 window.addEventListener('hashchange', route);
-$('#homeLink').addEventListener('click', (ev) => { ev.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); $('#q').focus(); });
+$('#homeLink').addEventListener('click', (ev) => { ev.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); window.scrollTo(0, 0); });
+$('#quizGo').addEventListener('click', () => { Q = null; }); // 從首頁按「小測驗」是重新出一份題目
+// 網頁開著放到隔天：回來時重新整理，才會換成新的「今天」和新的一週（測驗、設定做到一半不打斷）
+const LOADDAY = ymd(new Date());
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || ymd(new Date()) === LOADDAY || ['quiz', 'start', 'me'].includes(location.hash.slice(1))) return;
+  location.reload();
+});
 $('#q').addEventListener('input', renderList);
 $('#filters').addEventListener('click', (ev) => {
-  const b = ev.target.closest('.chip'); if (!b) return;
-  if (b.dataset.f === 'rand') { const pool = D.entries.filter((e) => filter !== 'kid' || K[e.w]); location.hash = encodeURIComponent(pool[Math.floor(Math.random() * pool.length)].w); return; }
-  filter = b.dataset.f;
-  document.querySelectorAll('#filters .chip').forEach((c) => c.classList.toggle('on', c === b));
-  renderList();
+  if (!ev.target.closest('.chip') || !D) return;
+  location.hash = enc(D.entries[Math.floor(Math.random() * D.entries.length)].w);
 });
 load().catch((err) => { $('#count').textContent = '資料載入失敗，請重新整理。' + err; });
 </script>
