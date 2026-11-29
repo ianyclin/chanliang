@@ -376,6 +376,7 @@ function computeWeek() {
 function setWeek(n) { // 家長選「從第幾週開始」，或進度不見時接回去：前面幾週都當成學過
   const k = me(), t = todayDate(), mon = ymd(mondayOf(t));
   n = Math.max(1, Math.min(PATHWEEKS.length, Number(n) || 1));
+  k.cal = false; // 自己選週數，就改成照自己的進度（照月曆的話，選了也不會變）
   const before = PATHWEEKS.slice(0, n - 1).map((x) => x.ws);
   k.path = { n, mon: k.path && k.path.mon > mon ? k.path.mon : mon, words: [], fix: [], hist: before.slice(-2), learned: before.flat(), q: 0 };
   Object.assign(k.path, genWeek(k, k.path.mon));
@@ -772,7 +773,7 @@ function renderMe() {
       <h3>從別的地方接著學</h3>
       <div class="note">換了裝置、紀錄不見了，或想跳過已經會的：打一個最後學過的成語，或直接選第幾週。</div>
       <div class="row2"><input type="text" id="kLast" placeholder="最後學過的成語" maxlength="12"><button class="sbtn" id="kLastGo">從它的下一週開始</button></div>
-      <div class="row2"><select id="kWeek" style="max-width:100%">${PATHWEEKS.slice(0, 60).map((x, i) => `<option value="${i + 1}">第 ${i + 1} 週${x.t ? '　' + esc(x.t) : ''}：${x.ws.slice(0, 3).map(esc).join('、')}…</option>`).join('')}</select><button class="sbtn gray" id="kWeekGo">從這一週開始</button></div>
+      <div class="row2"><select id="kWeek" style="max-width:100%">${PATHWEEKS.map((x, i) => `<option value="${i + 1}"${k.path && k.path.n === i + 1 ? ' selected' : ''}>第 ${i + 1} 週${x.t ? '　' + esc(x.t) : ''}：${x.ws.slice(0, 3).map(esc).join('、')}…</option>`).join('')}</select><button class="sbtn gray" id="kWeekGo">從這一週開始</button></div>
       <div id="kWeekMsg" class="note"></div>
     </div>
     <div class="card"><h3 style="margin-top:0">起點小測驗</h3>
