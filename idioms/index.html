@@ -120,7 +120,7 @@
       <h2 id="weekTitle">⭐ 本週成語</h2>
       <div class="week" id="week"></div>
       <div class="hint">週末作文挑一個用進去！</div>
-      <a class="quizbtn" href="#quiz">🎯 小測驗（10 題）</a>
+      <a class="quizbtn" href="#quiz">🎯 小測驗</a>
     </div>
     <h2>🔎 找成語</h2>
     <div class="search"><input id="q" type="search" placeholder="打字、注音或意思都可以" autocomplete="off"></div>
@@ -348,7 +348,6 @@ function startQuiz() {
   const wrong = qWrong();
   const extra = shuffle([...new Set([...Object.keys(wrong).map(resolve).filter(Boolean), ...PREVWEEKS])].filter((w) => !WEEK.includes(w)));
   let targets = shuffle(WEEK).concat(extra.slice(0, 10 - WEEK.length));
-  while (targets.length < 10) targets.push(shuffle(WEEK)[0]);
   targets = shuffle(targets.slice(0, 10));
   const pool = [...new Set([...WEEK, ...PREVWEEKS])];
   if (pool.length < 4) pool.push(...shuffle(D.entries.filter((e) => K[e.w]).map((e) => e.w)).slice(0, 4 - pool.length));
@@ -377,7 +376,7 @@ function answerQ(btn) {
   if (!(q.w in Q.firstTry)) Q.firstTry[q.w] = ok;
   const wrong = qWrong();
   if (ok) { if (wrong[q.w]) { wrong[q.w]--; if (wrong[q.w] <= 0) delete wrong[q.w]; } }
-  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); Q.qs.push(makeQuestion(q.w, q.type === 'typo' ? 'typo' : 'mean', [...new Set([...WEEK, ...PREVWEEKS])])); } }
+  else { wrong[q.w] = (wrong[q.w] || 0) + 1; Q.missed.add(q.w); if (!Q.requeued.has(q.w)) { Q.requeued.add(q.w); const alt = qTypes(q.w).filter((t) => t !== q.type); Q.qs.push(makeQuestion(q.w, alt.length ? shuffle(alt)[0] : q.type, [...new Set([...WEEK, ...PREVWEEKS])])); } }
   qSaveWrong(wrong);
   const fix = q.type === 'typo' ? `正確寫法是「${esc(q.w)}」，「${esc(q.chars[q.ans])}」要寫成「${esc([...q.w][q.ans])}」。` : `答案是「${esc(q.w)}」：${esc(K[q.w]?.話 || '')}`;
   $('#fb').innerHTML = `<div class="fb ${ok ? 'ok' : 'no'}">${ok ? '答對了！' : '再想想看～'} ${ok && q.type !== 'typo' ? '' : fix}${ok ? '' : ` <a href="#${encodeURIComponent(q.w)}">看漫畫</a>`}</div>
