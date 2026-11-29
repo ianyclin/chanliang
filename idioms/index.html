@@ -137,8 +137,8 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="back" href="../">← 回今日清單</a>
-    <span><a class="back hide" href="#" id="homeLink">📚 成語首頁</a> <a class="kidbtn" href="#me" id="kidLink">🐯</a></span>
+    <a class="back hide" href="#" id="homeLink">📚 成語首頁</a><span></span>
+    <a class="kidbtn" href="#me" id="kidLink">🐯</a>
   </div>
 
   <div id="home">
@@ -307,27 +307,42 @@ const TOPICS = { // 字在成語裡就算（少數不是那個意思，例如「
   '🖐 身體': '頭手腳足口眼目耳心鼻眉面臉牙齒舌髮腹肝膽骨背肩指掌拳膝唇',
   '🌳 大自然': '山水河海江湖天地日月星雲風雨雪花草木樹林石火冰霜雷',
 };
-function idxRow(e) { return `<a class="row" href="#${enc(e.w)}"><span class="w">${esc(e.w)}</span>${e.tb ? '<span class="badge b-book">課本</span>' : ''}<span class="m">${esc(meaning(e))}</span></a>`; }
+function idxRow(e, tag) { return `<a class="row" href="#${enc(e.w)}"><span class="w">${esc(e.w)}</span>${tag ? `<span class="badge b-book">${esc(tag)}</span>` : ''}<span class="m">${esc(meaning(e))}</span></a>`; }
+const CN = '零一二三四五六';
 function renderIndex(key) {
-  const [kind, val] = (key || '').split('/');
+  const [kind, val, sub] = (key || '').split('/');
+  // 每一類：第一層按鈕 → 第二層（注音：第一個字；主題：哪一個字；課本：年級學期）
   const groups = { 注音: {}, 主題: {}, 課本: {} };
-  for (const e of D.entries) { const h = e.k[0]; if (ZYHEAD.includes(h)) (groups.注音[h] ||= []).push(e); }
-  for (const [t, cs] of Object.entries(TOPICS)) groups.主題[t] = D.entries.filter((e) => [...e.w].some((c) => cs.includes(c)));
-  const sem = (x) => x.replace(/^(\d)(上|下)$/, (m, g, t) => g + (t === '上' ? '1' : '2'));
-  const vols = {};
-  BOOKROWS.forEach((r) => { const w = resolve(r['成語典主條'] || r['語詞']); if (w) ((vols[`${r['版本']}${r['冊別']}`] ||= new Set())).add(w); });
-  Object.keys(vols).sort((a, b) => (a.slice(0, 2) === b.slice(0, 2) ? sem(a.slice(2)).localeCompare(sem(b.slice(2))) : PRESSES.indexOf(a.slice(0, 2)) - PRESSES.indexOf(b.slice(0, 2)))).forEach((v) => { groups.課本[v] = [...vols[v]].map((w) => E[w]); });
-  const btns = (k) => `<div class="grid">${Object.entries(groups[k]).filter(([, a]) => a.length).map(([n, a]) => `<a href="#index/${enc(k + '/' + n)}" class="${kind === k && val === n ? 'on' : ''}">${esc(n)}<small>${a.length} 個</small></a>`).join('')}</div>`;
+  const add = (k, v, s, item) => { ((groups[k][v] ||= {})[s] ||= []).push(item); };
+  for (const e of D.entries) { const h = e.k[0]; if (ZYHEAD.includes(h)) add('注音', h, [...e.w][0], { e }); }
+  for (const [t, cs] of Object.entries(TOPICS)) for (const c of cs) for (const e of D.entries) if (e.w.includes(c)) add('主題', t, c, { e });
+  const semKey = (x) => x.replace('上', '1').replace('下', '2');
+  const seen = new Set();
+  [...BOOKROWS].sort((a, b) => semKey(a['冊別']).localeCompare(semKey(b['冊別'])) || Number(a['課次']) - Number(b['課次'])).forEach((r) => {
+    const w = resolve(r['成語典主條'] || r['語詞']); if (!w || seen.has(r['版本'] + r['冊別'] + w)) return; seen.add(r['版本'] + r['冊別'] + w);
+    add('課本', r['版本'], `${CN[r['冊別'][0]] || r['冊別'][0]}年級${r['冊別'][1]}學期`, { e: E[w], tag: `第${r['課次']}課` });
+  });
+  const count = (o) => new Set(Object.values(o).flat().map((x) => x.e.w)).size;
+  const order = { 課本: PRESSES };
+  const btns = (k) => { const ks = order[k] ? order[k].filter((v) => groups[k][v]) : Object.keys(groups[k]);
+    return `<div class="grid">${ks.map((n) => `<a href="#index/${enc(k + '/' + n)}" class="${kind === k && val === n ? 'on' : ''}">${esc(n)}<small>${count(groups[k][n])} 個</small></a>`).join('')}</div>`; };
   let h = `<h1>📑 成語索引</h1>
     <h2>照第一個字的注音</h2>${btns('注音')}
     <h2>照主題</h2>${btns('主題')}
-    <h2>國語課本（三個版本，各課的四字語詞）</h2>${btns('課本')}<div class="hint">三年級的課本語詞都收了；其他年級目前只有成語典裡有的，其餘陸續補上。</div>`;
-  const list = groups[kind]?.[val];
-  if (list) {
-    h += `<h2 id="idxList">${esc(val)}（${list.length} 個）</h2><div class="card list" style="padding:0">${list.map(idxRow).join('')}</div>`;
+    <h2>國語課本（各課的四字語詞）</h2>${btns('課本')}<div class="hint">三年級的課本語詞都收了；其他年級目前只有成語典裡有的，其餘陸續補上。</div>`;
+  const g = groups[kind]?.[val];
+  if (g) {
+    const subs = Object.keys(g);
+    h += `<h2 id="idxList">${esc(val)}（${count(g)} 個）</h2>`;
+    if (kind !== '課本') h += `<div class="grid">${subs.map((n) => `<a href="#index/${enc(kind + '/' + val + '/' + n)}" class="${sub === n ? 'on' : ''}">${esc(n)}<small>${g[n].length}</small></a>`).join('')}</div>`;
+    if (sub && g[sub]) h += `<div class="hint"><a href="#index/${enc(kind + '/' + val)}">看全部 ${esc(val)}</a></div>`;
+    const card = (xs) => `<div class="card list" style="padding:0">${xs.map((x) => idxRow(x.e, x.tag || (x.e.tb ? '課本' : ''))).join('')}</div>`;
+    if (kind === '課本') h += subs.map((n) => `<h2>${esc(n)}</h2>${card(g[n])}`).join(''); // 課本：照年級學期分段
+    else if (sub && g[sub]) h += `<h2>${esc(kind === '主題' ? `有「${sub}」的` : `「${sub}」開頭的`)}</h2>${card(g[sub])}`;
+    else { const u = new Map(); subs.forEach((n) => g[n].forEach((x) => u.set(x.e.w, x))); h += `<div class="hint">點上面的字可以只看那一個字的。</div>${card([...u.values()].sort((a, b) => D.entries.indexOf(a.e) - D.entries.indexOf(b.e)))}`; }
   } else h += '<div class="hint">點上面的按鈕，下面就會列出成語。</div>';
   $('#idx').innerHTML = h;
-  if (list) setTimeout(() => $('#idxList')?.scrollIntoView({ block: 'start' }), 0);
+  if (g) setTimeout(() => $('#idxList')?.scrollIntoView({ block: 'start' }), 0);
 }
 
 function renderList() {
