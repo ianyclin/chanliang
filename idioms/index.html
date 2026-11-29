@@ -573,7 +573,8 @@ function sayStory(w) {
   const ss = window.speechSynthesis, b = $('#sayBtn');
   if (ss.speaking) { ss.cancel(); return; }
   const k = K[w], vs = ss.getVoices();
-  const v = vs.find((x) => /zh[-_]TW/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang) && !/CN/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang));
+  const good = (x) => /premium|enhanced|高音質|加強/i.test(x.name);
+  const v = vs.find((x) => /zh[-_]TW/i.test(x.lang) && good(x)) || vs.find((x) => /zh[-_]TW/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang) && !/CN/i.test(x.lang)) || vs.find((x) => /^zh/i.test(x.lang));
   const parts = [w, k.話, ...(k.故事 || []), '', ...(k.例 || []).slice(0, 1)].filter((x) => x !== undefined).map((x) => (x || '。').replace(/[「」『』《》〈〉]/g, ''));
   const done = () => { if (b) { b.classList.remove('on'); b.textContent = '聽故事'; } };
   parts.forEach((t, i) => {
