@@ -314,7 +314,7 @@ function renderIndex(key) {
   // 每一類：第一層按鈕 → 第二層（注音：第一個字；主題：哪一個字；課本：年級學期）
   const groups = { 注音: {}, 主題: {}, 課本: {} };
   const add = (k, v, s, item) => { ((groups[k][v] ||= {})[s] ||= []).push(item); };
-  for (const e of D.entries) { const h = e.k[0]; if (ZYHEAD.includes(h)) add('注音', h, [...e.w][0], { e }); }
+  for (const e of D.entries) { const h = e.k[0], syl = e.zy.replace(/（[^）]*）/g, '').trim().split(/[　\s]+/)[0].replace(/[ˊˇˋ˙]/g, ''); if (ZYHEAD.includes(h)) add('注音', h, syl, { e }); } // 第二層：第一個字的音（不分聲調）
   for (const [t, cs] of Object.entries(TOPICS)) for (const c of cs) for (const e of D.entries) if (e.w.includes(c)) add('主題', t, c, { e });
   const semKey = (x) => x.replace('上', '1').replace('下', '2');
   const seen = new Set();
@@ -338,8 +338,8 @@ function renderIndex(key) {
     if (sub && g[sub]) h += `<div class="hint"><a href="#index/${enc(kind + '/' + val)}">看全部 ${esc(val)}</a></div>`;
     const card = (xs) => `<div class="card list" style="padding:0">${xs.map((x) => idxRow(x.e, x.tag || (x.e.tb ? '課本' : ''))).join('')}</div>`;
     if (kind === '課本') h += subs.map((n) => `<h2>${esc(n)}</h2>${card(g[n])}`).join(''); // 課本：照年級學期分段
-    else if (sub && g[sub]) h += `<h2>${esc(kind === '主題' ? `有「${sub}」的` : `「${sub}」開頭的`)}</h2>${card(g[sub])}`;
-    else { const u = new Map(); subs.forEach((n) => g[n].forEach((x) => u.set(x.e.w, x))); h += `<div class="hint">點上面的字可以只看那一個字的。</div>${card([...u.values()].sort((a, b) => D.entries.indexOf(a.e) - D.entries.indexOf(b.e)))}`; }
+    else if (sub && g[sub]) h += `<h2>${esc(kind === '主題' ? `有「${sub}」的` : `第一個字念「${sub}」的`)}</h2>${card(g[sub])}`;
+    else { const u = new Map(); subs.forEach((n) => g[n].forEach((x) => u.set(x.e.w, x))); h += `<div class="hint">點上面的${kind === '注音' ? '音' : '字'}可以只看那一組。</div>${card([...u.values()].sort((a, b) => D.entries.indexOf(a.e) - D.entries.indexOf(b.e)))}`; }
   } else h += '<div class="hint">點上面的按鈕，下面就會列出成語。</div>';
   $('#idx').innerHTML = h;
   if (g) setTimeout(() => $('#idxList')?.scrollIntoView({ block: 'start' }), 0);
