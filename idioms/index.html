@@ -27,6 +27,8 @@
   .wrap { max-width: 780px; margin: 0 auto; padding: 16px 16px 60px; }
   a { color: var(--blue); }
   .top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+  .topbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .topbtns .kidbtn { font-size: 15px; }
   .back { color: var(--accent-ink); font-weight: 700; text-decoration: none; font-size: 17px; }
   h1 { font-size: 28px; margin: 6px 0 12px; }
   h2 { font-size: 17px; color: var(--muted); font-weight: 800; margin: 22px 4px 8px; letter-spacing: 1px; }
@@ -203,7 +205,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <span><a class="back hide" href="#" id="backLink">← 返回</a> <a class="back hide" href="#" id="homeLink">成語首頁</a></span>
+    <span class="topbtns"><a class="kidbtn hide" href="#" id="backLink">回上一頁</a><a class="kidbtn hide" href="#" id="homeLink">成語首頁</a></span>
     <a class="kidbtn" href="#me" id="kidLink">🐯</a>
   </div>
 
@@ -972,7 +974,7 @@ function route() {
     $('#entry').classList.add('hide'); $('#home').classList.remove('hide'); document.title = '三寶飯用漫畫學成語'; if (D) renderKidBits();
   }
 }
-// 「← 返回」：加到主畫面的 App 沒有瀏覽器的上一頁，自己記看過幾頁（存在 history.state），有上一頁才顯示
+// 「回上一頁」：加到主畫面的 App 沒有瀏覽器的上一頁，自己記看過幾頁（存在 history.state），有上一頁才顯示
 if (!history.state || history.state.d == null) history.replaceState({ d: 0 }, '', location.href);
 let navD = history.state.d;
 function trackNav() {
