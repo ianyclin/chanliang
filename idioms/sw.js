@@ -1,7 +1,7 @@
 // 成語頁離線用：沒網路時也能打開。
 // 網頁和資料：先上網拿新的（拿到就順便存一份），拿不到才用存起來的。
 // 漫畫：存過就直接用存的（圖不會改），沒存過才上網拿。
-const SHELL = 'idioms-shell-v5', PICS = 'idioms-comics-v1';
+const SHELL = 'idioms-shell-v6', PICS = 'idioms-comics-v1';
 const FILES = ['./', 'index.html', 'data.json', 'kids.json', 'textbook.json', 'quiz.json', 'say.json', 'banner.jpg', 'icon.png', 'favicon.png',
   '../data/成語週.csv', '../data/成語課本.csv', '../data/成語路線.csv', '../data/成語錯字.csv', '../data/成語起點.csv'];
 

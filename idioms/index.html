@@ -203,7 +203,7 @@
 <body>
 <div class="wrap">
   <div class="top">
-    <a class="back hide" href="#" id="homeLink">成語首頁</a><span></span>
+    <span><a class="back hide" href="#" id="backLink">← 返回</a> <a class="back hide" href="#" id="homeLink">成語首頁</a></span>
     <a class="kidbtn" href="#me" id="kidLink">🐯</a>
   </div>
 
@@ -972,8 +972,17 @@ function route() {
     $('#entry').classList.add('hide'); $('#home').classList.remove('hide'); document.title = '三寶飯用漫畫學成語'; if (D) renderKidBits();
   }
 }
-window.addEventListener('hashchange', route);
-$('#homeLink').addEventListener('click', (ev) => { ev.preventDefault(); history.pushState(null, '', location.pathname + location.search); route(); window.scrollTo(0, 0); });
+// 「← 返回」：加到主畫面的 App 沒有瀏覽器的上一頁，自己記看過幾頁（存在 history.state），有上一頁才顯示
+if (!history.state || history.state.d == null) history.replaceState({ d: 0 }, '', location.href);
+let navD = history.state.d;
+function trackNav() {
+  if (!history.state || history.state.d == null) history.replaceState({ d: navD + 1 }, '', location.href);
+  navD = history.state.d;
+  $('#backLink').classList.toggle('hide', navD <= 0);
+}
+window.addEventListener('hashchange', () => { trackNav(); route(); });
+$('#backLink').addEventListener('click', (ev) => { ev.preventDefault(); history.back(); });
+$('#homeLink').addEventListener('click', (ev) => { ev.preventDefault(); history.pushState({ d: navD + 1 }, '', location.pathname + location.search); trackNav(); route(); window.scrollTo(0, 0); });
 $('#quizGo').addEventListener('click', () => { Q = null; }); // 從首頁按「小測驗」是重新出一份題目
 // 網頁開著放到隔天：回來時重新整理，才會換成新的「今天」和新的一週（測驗、設定做到一半不打斷）
 const LOADDAY = ymd(new Date());
