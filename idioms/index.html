@@ -68,6 +68,7 @@
   .kid ol { margin: 0 0 8px; padding-left: 1.4em; }
   .kid ol li { margin-bottom: 4px; }
   .kid .ex { background: #fff; border-radius: 12px; padding: 8px 12px; margin: 6px 0; }
+  .kid .ex .hw { color: var(--accent-ink); font-weight: 800; background: #ffe3cc; border-radius: 4px; padding: 0 2px; }
   .kid .tip { font-size: 16px; color: #2f6a4f; margin: 8px 0 14px; }
   .nokid { background: #f6f3ec; color: var(--muted); font-size: 16px; }
   .off { border-top: 6px solid var(--red); }
@@ -265,14 +266,14 @@ const enc = encodeURIComponent;
 const tzg = (w) => `<span class="tzg">${[...w].map((c) => `<em>${esc(c)}</em>`).join('')}</span>`; // 田字格
 const rx = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 // 私名號：把這個成語的專有名詞（K[w].名）畫底線。書名號裡面和成語本身不畫；「秦|軍」表示只有後面接「軍」的「秦」才畫
-function pn(s, w) {
+function pn(s, w, hw) { // hw：例句裡的成語本身標粗體、顯眼
   s = String(s ?? '');
-  const names = K[w]?.名;
-  if (!Array.isArray(names) || !names.length) return esc(s);
+  const names = Array.isArray(K[w]?.名) ? K[w].名 : [];
+  if (!names.length && !hw) return esc(s);
   const alts = [...names].sort((a, b) => b.split('|')[0].length - a.split('|')[0].length).map((n) => { const [x, ctx] = n.split('|'); return rx(x) + (ctx ? `(?=${rx(ctx)})` : ''); });
-  const re = new RegExp(`《[^》]*》|〈[^〉]*〉|${rx(w)}|(${alts.join('|')})`, 'g');
+  const re = new RegExp(`《[^》]*》|〈[^〉]*〉|${rx(w)}${alts.length ? `|(${alts.join('|')})` : ''}`, 'g');
   let out = '', last = 0, m;
-  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + (m[1] ? `<u class="pn">${esc(m[1])}</u>` : esc(m[0])); last = m.index + m[0].length; }
+  while ((m = re.exec(s))) { out += esc(s.slice(last, m.index)) + (m[1] ? `<u class="pn">${esc(m[1])}</u>` : hw && m[0] === w ? `<b class="hw">${esc(w)}</b>` : esc(m[0])); last = m.index + m[0].length; }
   return out + esc(s.slice(last));
 }
 
@@ -542,7 +543,7 @@ function renderEntry(w) {
       ${k.提醒 ? `<div class="tip">${pn(k.提醒, w)}</div>` : ''}
       ${k.故事?.length ? `<div class="lbl">故事</div><ol class="story">${k.故事.map((s) => `<li>${pn(s, w)}</li>`).join('')}</ol>` : ''}
       ${k.故事?.length === 4 ? `<img class="hide" src="comics/${encodeURIComponent(w)}.webp" alt="" onload="comicRows(this)" onerror="this.remove()">` : ''}
-      ${k.例?.length ? `<div class="lbl">可以這樣用</div>${k.例.map((s) => `<div class="ex">${pn(s, w)}</div>`).join('')}` : ''}</div>`;
+      ${k.例?.length ? `<div class="lbl">可以這樣用</div>${k.例.map((s) => `<div class="ex">${pn(s, w, 1)}</div>`).join('')}` : ''}</div>`;
   } else {
     h += `<div class="card nokid">這個成語還沒有小學生版。下面是成語典的原文，可以請爸爸媽媽一起看。</div>`;
   }
