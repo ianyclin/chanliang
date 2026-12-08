@@ -236,6 +236,7 @@
     <div id="mySec" class="hide"><h2 id="myTitle">我的課本語詞</h2><div class="links" id="myBook"></div></div>
     <div id="seenSec" class="hide"><h2>最近看過</h2><div class="links" id="seen"></div></div>
     <div id="bkRemind" class="hide card" style="background:#fff8e1;margin-top:18px"></div>
+    <div id="homePromo"></div>
   </div>
 
   <div id="entry" class="hide"></div>
@@ -538,6 +539,7 @@ let cur = null;
 function promoHTML() { // 成語頁最下面的小廣告，和西遊記讀本同一則
   return `<section class="app-promo"><img src="https://xiyouji.sanbaofang.com/jiujiu-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><b>九九流星隊：爸爸做的心算遊戲</b><p>為三年級的哥哥做的，練九九乘法和二十以內進位、退位加減。哥哥玩了之後算得更熟。免費玩「流星防衛戰」就能體驗幾乎完整的練習。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6833805364" target="_blank" rel="noopener">到 App Store 看看</a></div></section>`;
 }
+document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('homePromo'); if (h) h.innerHTML = promoHTML(); });
 function renderEntry(w) {
   const e = E[w]; cur = w; markSeen(w);
   const k = K[w], back = BACK[w] || { 近: new Set(), 反: new Set() };
