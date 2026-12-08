@@ -95,6 +95,11 @@
   .src { font-size: 14px; color: var(--muted); }
   .nav { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; }
   .nav.top { margin: 0 0 10px; font-size: .92em; }
+  .app-promo { margin: 20px 0 0; display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 15px; }
+  .app-promo img { flex: 0 0 auto; width: 60px; height: 60px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+  .app-promo b { display: block; font-size: 16px; }
+  .app-promo p { margin: 2px 0 8px; color: var(--muted); line-height: 1.6; }
+  .app-promo a { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; border-radius: 999px; padding: 4px 14px; font-weight: 800; }
   footer { margin-top: 30px; font-size: 13px; color: var(--muted); line-height: 1.6; }
   footer summary { color: var(--accent-ink); font-size: 15px; font-weight: 800; }
   footer .aboutTxt { margin: 8px 0 10px; }
@@ -530,6 +535,9 @@ function comicRows(img) { // 四格漫畫切成四塊，每一格放在對應那
 }
 
 let cur = null;
+function promoHTML() { // 成語頁最下面的小廣告，和西遊記讀本同一則
+  return `<section class="app-promo"><img src="https://xiyouji.sanbaofang.com/jiujiu-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><b>九九流星隊：爸爸做的心算遊戲</b><p>為三年級的哥哥做的，練九九乘法和二十以內進位、退位加減。哥哥玩了之後算得更熟。免費玩「流星防衛戰」就能體驗幾乎完整的練習。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6833805364" target="_blank" rel="noopener">到 App Store 看看</a></div></section>`;
+}
 function renderEntry(w) {
   const e = E[w]; cur = w; markSeen(w);
   const k = K[w], back = BACK[w] || { 近: new Set(), 反: new Set() };
@@ -558,7 +566,7 @@ function renderEntry(w) {
     h += e.tb.簡 ? `<div class="card off"><div class="lbl">教育部《國語辭典簡編本》原文</div><h3>釋義</h3><div>${esc(e.tb.簡.釋).replace(/\n/g, '<br>')}</div>
       <p class="src">這是課本裡的四字詞，教育部《成語典》沒有收，所以這裡放國語辭典的解釋。<a href="https://dict.concised.moe.edu.tw/search.jsp?word=${encodeURIComponent(w)}" target="_blank" rel="noopener">在國語辭典打開「${esc(w)}」</a></p></div>`
       : `<div class="card off"><p class="src">這是課本裡的四字詞，教育部《成語典》和《國語辭典簡編本》都沒有收。上面的注音是我們自己標的。</p></div>`;
-    $('#entry').innerHTML = navHTML(w, 1) + h + navHTML(w); favHook(w); return;
+    $('#entry').innerHTML = navHTML(w, 1) + h + navHTML(w) + promoHTML(); favHook(w); return;
   }
   h += `<div class="card off"><div class="lbl">教育部《成語典》原文</div>
     <h3>釋義</h3><div>${linkify(e.釋)}</div>`;
@@ -578,7 +586,7 @@ function renderEntry(w) {
   if (e.參.length) h += `<h3>也可以說成</h3><div class="links">${e.參.map((n) => `<span class="lk ref">${esc(n)}</span>`).join('')}</div>`;
   if (e.典) h += `<details><summary>典故原文（給大人看）</summary><div class="src" style="margin:6px 0">出處：${esc(e.源.replace(/[＃※#*\d]/g, ' ').trim())}</div><div>${linkify(e.典)}</div></details>`;
   h += `<p class="src">原始條目：<a href="https://dict.idioms.moe.edu.tw/idiomView.jsp?ID=${e.id}" target="_blank" rel="noopener">在成語典打開「${esc(e.w)}」</a></p></div>`;
-  $('#entry').innerHTML = navHTML(w, 1) + h + navHTML(w); favHook(w);
+  $('#entry').innerHTML = navHTML(w, 1) + h + navHTML(w) + promoHTML(); favHook(w);
 }
 function favHook(w) { // 收藏：每個小朋友自己的，新收藏的排前面
   $('#sayBtn')?.addEventListener('click', () => sayStory(w));
