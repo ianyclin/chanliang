@@ -98,6 +98,7 @@
   .app-promo { margin: 20px 0 0; display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 15px; }
   .app-promo img { flex: 0 0 auto; width: 60px; height: 60px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
   .app-promo b { display: block; font-size: 16px; }
+  .app-promo .pk { display: block; font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
   .app-promo p { margin: 2px 0 8px; color: var(--muted); line-height: 1.6; }
   .app-promo a { display: inline-block; background: var(--accent); color: #fff; text-decoration: none; border-radius: 999px; padding: 4px 14px; font-weight: 800; }
   footer { margin-top: 30px; font-size: 13px; color: var(--muted); line-height: 1.6; }
@@ -536,8 +537,8 @@ function comicRows(img) { // 四格漫畫切成四塊，每一格放在對應那
 }
 
 let cur = null;
-function promoHTML() { // 成語頁最下面的小廣告，和西遊記讀本同一則
-  return `<section class="app-promo"><img src="https://xiyouji.sanbaofang.com/jiujiu-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><b>九九流星隊：爸爸做的心算遊戲</b><p>為三年級的哥哥做的，練九九乘法和二十以內進位、退位加減。哥哥玩了之後算得更熟。免費玩「流星防衛戰」就能體驗幾乎完整的練習。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6833805364" target="_blank" rel="noopener">到 App Store 看看</a></div></section>`;
+function promoHTML() { // 成語頁和首頁最下面：介紹同一個爸爸做的其他作品（九九流星隊）
+  return `<section class="app-promo"><img src="https://xiyouji.sanbaofang.com/jiujiu-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><span class="pk">同一個爸爸做的其他作品</span><b>九九流星隊：心算遊戲</b><p>為三年級的哥哥做的，練九九乘法和二十以內進位、退位加減。哥哥玩了之後算得更熟。免費玩「流星防衛戰」就能體驗幾乎完整的練習。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6833805364" target="_blank" rel="noopener">到 App Store 看看</a></div></section>`;
 }
 document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('homePromo'); if (h) h.innerHTML = promoHTML(); });
 function renderEntry(w) {
