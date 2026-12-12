@@ -97,6 +97,8 @@
   .nav.top { margin: 0 0 10px; font-size: .92em; }
   .app-promo { margin: 20px 0 0; display: flex; gap: 14px; align-items: flex-start; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; font-size: 15px; }
   .app-promo + .app-promo { margin-top: 10px; }
+  .promo-head { margin: 24px 0 8px; font-size: 13px; color: var(--muted); font-weight: 700; }
+  .promo-head + .app-promo { margin-top: 0; }
   .app-promo img { flex: 0 0 auto; width: 60px; height: 60px; border-radius: 14px; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
   .app-promo b { display: block; font-size: 16px; }
   .app-promo .pk { display: block; font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 2px; }
@@ -539,7 +541,7 @@ function comicRows(img) { // 四格漫畫切成四塊，每一格放在對應那
 
 let cur = null;
 function promoHTML() { // 成語頁和首頁最下面：介紹同一個爸爸做的其他作品（九九流星隊、滴答小鎮）
-  return `<section class="app-promo"><img src="https://xiyouji.sanbaofang.com/jiujiu-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><span class="pk">三寶飯做給自己孩子的 App</span><b>九九流星隊：心算遊戲</b><p>九九都會背，一快就錯？為三年級的哥哥做的：遊戲記住哪題答錯、哪題想很久才答，讓它們多出現幾次。也能練二十以內進位、退位加減。哥哥玩了之後算得更熟。「流星防衛戰」免費玩。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6833805364" target="_blank" rel="noopener">到 App Store 看看</a></div></section><section class="app-promo"><img src="ticktown-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><b>滴答小鎮：看時鐘練習</b><p>2:50 看成 3:50？這是看時鐘常見的錯，不是粗心。烏龜是短針、兔子是長針，用手撥鐘就看得到短針怎麼走。遊戲分得出孩子錯在哪一種，多出那類時刻給他練；家長報告會告訴你最常搞混什麼。「小鎮的一天」和「幾點了？」免費玩。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6836719824" target="_blank" rel="noopener">到 App Store 看看</a></div></section>`;
+  return `<p class="promo-head">三寶飯做給自己孩子的 App</p><section class="app-promo"><img src="https://xiyouji.sanbaofang.com/jiujiu-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><b>九九流星隊：心算遊戲</b><p>九九都會背，一快就錯？為三年級的哥哥做的：遊戲記住哪題答錯、哪題想很久才答，讓它們多出現幾次。也能練二十以內進位、退位加減。哥哥玩了之後算得更熟。「流星防衛戰」免費玩。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6833805364" target="_blank" rel="noopener">到 App Store 看看</a></div></section><section class="app-promo"><img src="ticktown-icon.png" alt="" width="60" height="60" onerror="this.remove()"><div><b>滴答小鎮：看時鐘練習</b><p>2:50 看成 3:50？這是看時鐘常見的錯，不是粗心。烏龜是短針、兔子是長針，用手撥鐘就看得到短針怎麼走。遊戲分得出孩子錯在哪一種，多出那類時刻給他練；家長報告會告訴你最常搞混什麼。「小鎮的一天」和「幾點了？」免費玩。沒有廣告，不收集資料。</p><a href="https://apps.apple.com/app/id6836719824" target="_blank" rel="noopener">到 App Store 看看</a></div></section>`;
 }
 document.addEventListener('DOMContentLoaded', () => { const h = document.getElementById('homePromo'); if (h) h.innerHTML = promoHTML(); });
 function renderEntry(w) {
