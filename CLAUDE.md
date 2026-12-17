@@ -2,7 +2,9 @@
 
 展諒，國小三年級（115 學年度上學期）。這個 repo 是他的 iPad 今日清單網站，加上家長和 Claude 共用的課業筆記。
 
-網站：https://ianyclin.github.io/chanliang/ （GitHub Pages，從 `main` 架站）
+網站：https://sanbaofang-today.pages.dev/ （Cloudflare Pages 專案 `sanbaofang-today`，從 `main` 用 `bash tools/build_site.sh` 打包成 `_site`；只改 `idioms/` 的 commit 不會觸發這個專案重建）。
+舊網址 https://ianyclin.github.io/chanliang/ （GitHub Pages）在 repo 改成 private 之後會關掉，不要再給這個網址。
+網站要多放新的資料夾或根目錄檔案時，記得加進 `tools/build_site.sh`，不然不會上線；`docs/` 等家長筆記故意不打包。
 
 ## 開工前先讀
 1. `docs/展諒課業資訊.md`：教材版本、考試、課表、作文規則、做過的決定、待辦提醒。

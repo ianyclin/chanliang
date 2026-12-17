@@ -141,6 +141,13 @@
   .status.ok { background: var(--ok-bg); color: #2e8b57; }
 
   .notice { background: #fff3cd; color: #6b4e00; border-radius: 14px; padding: 12px 16px; margin-bottom: 14px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+  .movebox { background: #e8f3ff; color: #17406b; border-radius: 16px; padding: 14px 16px; margin-bottom: 14px; font-size: 16px; font-weight: 600; line-height: 1.5; }
+  .movebox b { display: block; font-size: 18px; margin-bottom: 4px; }
+  .movebox p { margin: 0 0 10px; }
+  .movebox button { display: block; width: 100%; border: 0; background: #2f7fd6; color: #fff; font-size: 18px; font-weight: 800; padding: 14px; border-radius: 14px; font-family: inherit; cursor: pointer; }
+  .movebox.ok { background: var(--ok-bg); color: #2d6a45; }
+  .movebox.ok button { background: #fff; color: #2d6a45; }
+  .movein { border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; padding: 4px 8px; }
   .notice code { background: rgba(0,0,0,.06); padding: 1px 6px; border-radius: 6px; font-size: 14px; }
 
   /* 慶祝畫面 */
@@ -262,6 +269,7 @@
     </button>
   </header>
 
+  <div id="moveBox"></div>
   <div id="notice"></div>
   <div id="countdown"></div>
 
@@ -304,11 +312,13 @@
 
   <a class="share" href="practice/" style="text-align:center;text-decoration:none">📝 練習題</a>
   <a class="share" href="idioms/" style="text-align:center;text-decoration:none;margin-top:10px">📚 成語</a>
+  <a class="share" href="speech/" style="text-align:center;text-decoration:none;margin-top:10px">🎤 英文演說練習</a>
 
   <footer>
     <div><span class="status" id="syncStatus">—</span></div>
     <div id="updatedAt"></div>
     <div class="ver" id="ver"></div>
+    <div><button class="movein" id="moveIn" hidden>從舊網址搬紀錄過來</button></div>
   </footer>
 </div>
 
@@ -325,7 +335,7 @@
 /* ===================== 設定（家長只需要改這裡） ===================== */
 const CONFIG = {
   // 顯示在頁面角落的版本號，每次改檔案就改一下，方便確認 iPad 拿到新版
-  VERSION: '2026.11.28a',
+  VERSION: '2026.12.18a',
 
   // 讀取方式：
   //   'repo'：讀這個網站自己的 data/*.csv（預設，零設定；改計畫就改 CSV 推上去）
@@ -402,6 +412,45 @@ function fmtDate(d, ref) {
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 function subjClass(s) { return SUBJECT_COLORS.includes(s) ? `var(--s-${s})` : 'var(--s-其他)'; }
 function store(k, v) { try { if (v === undefined) { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
+
+/* ---------- 搬家：舊網址（GitHub）→ 新網址（Cloudflare），把這台裝置上的勾選一起帶過去 ---------- */
+const MOVE = { OLD_HOST: 'ianyclin.github.io', NEW_URL: 'https://sanbaofang-today.pages.dev/', KEYS: ['done-state', 'moves', 'extras', 'celebrated', 'open-subj', 'show-past', 'view'] };
+const ON_OLD_SITE = location.hostname === MOVE.OLD_HOST || params.get('move') === 'old';   // ?move=old 只用來預覽搬家提示
+function b64e(s) { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+function b64d(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); }
+function moveCode() { const o = {}; for (const k of MOVE.KEYS) { const v = store(k); if (v !== null) o[k] = v; } return 'M1.' + b64e(JSON.stringify(o)); }
+// 匯入搬家代碼。同一個項目以時間比較新的為準，所以重複匯入不會蓋掉後來的勾選。回傳 -1 讀不懂、0 已經匯入過、1 匯入了
+function moveImport(code) {
+  const m = String(code || '').match(/M1\.([A-Za-z0-9_-]+)/); if (!m) return -1;
+  let o; try { o = JSON.parse(b64d(m[1])); } catch (e) { return -1; }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return -1;
+  const tag = m[1].length + ':' + m[1].slice(-24);
+  if (store('moved-in') === tag) return 0;
+  const str = (v) => (typeof v === 'string' ? v.slice(0, 200) : '');
+  const obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
+  const newer = (a, b) => !a || String(a.ts || '') < b.ts;
+  const ds = store('done-state') || {};
+  for (const [id, v] of Object.entries(obj(o['done-state']))) { if (!v || typeof v !== 'object') continue; const n = { done: !!v.done, ts: str(v.ts) }; if (newer(ds[id], n)) ds[id] = n; }
+  store('done-state', ds);
+  const mv = store('moves') || {};
+  for (const [id, v] of Object.entries(obj(o.moves))) { if (!v || typeof v !== 'object') continue; const n = { date: str(v.date), from: str(v.from), ts: str(v.ts) }; if (n.date && newer(mv[id], n)) mv[id] = n; }
+  store('moves', mv);
+  const ex = store('extras') || []; const key = (x) => [x['科目'], x['子項'], x['目標日'], x.ts].join('|'); const have = new Set(ex.map(key));
+  for (const x of (Array.isArray(o.extras) ? o.extras : [])) {
+    if (!x || typeof x !== 'object') continue;
+    const n = { 科目: str(x['科目']), 項目: '新增', 子項: str(x['子項']), 目標日: str(x['目標日']), ts: str(x.ts) };
+    if (n['科目'] && n['子項'] && !have.has(key(n))) { ex.push(n); have.add(key(n)); }
+  }
+  store('extras', ex);
+  if (typeof o.celebrated === 'string' && store('celebrated') === null) store('celebrated', str(o.celebrated));
+  if (Array.isArray(o['open-subj']) && store('open-subj') === null) store('open-subj', o['open-subj'].map(str).slice(0, 20));
+  if (typeof o['show-past'] === 'boolean' && store('show-past') === null) store('show-past', o['show-past']);
+  if ((o.view === 'todayView' || o.view === 'planView') && store('view') === null) store('view', o.view);
+  store('moved-in', tag);
+  return 1;
+}
+// 從舊網址按按鈕過來時，網址後面會帶著 #move=代碼。代碼留在網址上：之後「加入主畫面」時，新的圖示第一次打開也會帶到紀錄
+let MOVED_NOW = (!ON_OLD_SITE && location.hash.startsWith('#move=')) ? moveImport(location.hash.slice(6)) : null;
 
 /* ---------- CSV ---------- */
 function parseCSV(text) {
@@ -880,6 +929,39 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 window.addEventListener('online', flushQueue);
 window.addEventListener('pageshow', (e) => { if (e.persisted) refresh(); });
 // 跨日自動換頁（放著不關的情況）
+
+/* ---------- 搬家的提示 ---------- */
+function renderMoveBox() {
+  const box = $('#moveBox'), standalone = navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  if (ON_OLD_SITE) {
+    box.innerHTML = '<div class="movebox"><b>🏠 今日清單搬家了</b><p>這個舊網址之後會關掉。按下面的按鈕，這台 iPad 上的勾選會一起帶到新網址。</p><button id="moveGo">帶著紀錄去新網址</button></div>';
+    $('#moveGo').onclick = async () => {
+      const code = moveCode();
+      try { await navigator.clipboard.writeText(code); } catch (e) { /* 複製不了沒關係，網址上也帶著 */ }
+      location.href = MOVE.NEW_URL + '#move=' + code;
+    };
+    return;
+  }
+  if (MOVED_NOW === 1) {
+    box.innerHTML = '<div class="movebox ok"><b>✅ 紀錄搬過來了</b><p>' + (standalone ? '以後都從這個圖示打開就可以了。' : '接下來按 Safari 的「分享」→「加入主畫面」，以後從新的圖示打開。舊的圖示可以刪掉。') + '</p><button id="moveOk">知道了</button></div>';
+    $('#moveOk').onclick = () => { MOVED_NOW = null; box.innerHTML = ''; };
+  } else if (MOVED_NOW === -1) {
+    box.innerHTML = '<div class="notice">搬家的資料讀不出來。請回舊網址再按一次「帶著紀錄去新網址」。</div>';
+  }
+  $('#moveIn').hidden = !!store('moved-in');
+}
+$('#moveIn').onclick = async () => {
+  let code = ''; try { code = await navigator.clipboard.readText(); } catch (e) { /* 不能直接讀剪貼簿就請人貼 */ }
+  if (!/M1\./.test(code)) code = prompt('先在舊網址按「帶著紀錄去新網址」，再把複製到的搬家代碼貼在這裡：') || '';
+  if (!code) return;
+  const r = moveImport(code);
+  if (r < 0) { alert('這不是搬家代碼。請回舊網址按「帶著紀錄去新網址」，再回來按一次。'); return; }
+  MOVES = store('moves') || {}; EXTRAS = store('extras') || [];
+  showView(store('view') || 'todayView');
+  $('#moveIn').hidden = true; alert('紀錄搬過來了。'); refresh();
+};
+renderMoveBox();
+
 setInterval(() => { if (ymd(todayDate()) !== ymd(TODAY)) refresh(); }, 60000);
 refresh();
 </script>
