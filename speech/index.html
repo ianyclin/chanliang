@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Super Mario 演說練習</title>
+<meta name="claude:search" content="An English speech practice page for a child: the Super Mario speech in three illustrated parts, read aloud sentence by sentence. Tap any sentence to hear it, with the spoken word highlighted, and choose repeat, speed and a pause-to-repeat mode. A storybook-style read-along audio reader for phone and tablet.">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700&family=Lexend:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one reading column of three picture + text scenes, with a player dock stuck to the bottom edge. */
+:root {
+  --paper: #eaf4f6;
+  --card: #ffffff;
+  --ink: #15313a;
+  --ink-soft: #4f6b75;
+  --line: #cfe1e5;
+  --leaf: #0b7f72;
+  --leaf-ink: #ffffff;
+  --marker-soft: #fff3c2;
+  --marker: #ffcf33;
+  --marker-ink: #2a2000;
+  --echo: #7446bd;
+  --echo-soft: #efe7fb;
+  --rec: #c2352c;
+  --font-read: "Lexend", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-ui: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-display: "Baloo 2", "Lexend", "Avenir Next", system-ui, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #0e1b20;
+    --card: #16282f;
+    --ink: #e7f1f2;
+    --ink-soft: #9bb3ba;
+    --line: #2a424b;
+    --leaf: #3cc6b1;
+    --leaf-ink: #04221e;
+    --marker-soft: #3a3110;
+    --marker: #ffd24a;
+    --marker-ink: #1d1600;
+    --echo: #b99bf2;
+    --echo-soft: #2a2140;
+    --rec: #ff8f85;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #0e1b20;
+  --card: #16282f;
+  --ink: #e7f1f2;
+  --ink-soft: #9bb3ba;
+  --line: #2a424b;
+  --leaf: #3cc6b1;
+  --leaf-ink: #04221e;
+  --marker-soft: #3a3110;
+  --marker: #ffd24a;
+  --marker-ink: #1d1600;
+  --echo: #b99bf2;
+  --echo-soft: #2a2140;
+  --rec: #ff8f85;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 16px;
+  line-height: 1.5;
+}
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--leaf); outline-offset: 2px; }
+
+.page { max-width: 1080px; margin: 0 auto; padding: 20px 16px 24px; display: flex; flex-direction: column; gap: 28px; }
+
+.top { display: flex; flex-direction: column; gap: 6px; }
+.top h1 { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 7vw, 3rem); line-height: 1.05; letter-spacing: 0.01em; text-wrap: balance; }
+.top p { margin: 0; color: var(--ink-soft); max-width: 34em; }
+
+.scenes { display: flex; flex-direction: column; gap: 28px; }
+.scene { display: grid; gap: 14px; }
+.scene-pic { position: relative; margin: 0; }
+.scene-pic img { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 18px; background: var(--line); }
+.scene-play {
+  position: absolute; left: 12px; bottom: 12px;
+  display: inline-flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 8px 16px 8px 12px;
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--card); color: var(--ink); font-weight: 600;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+.scene-play svg { width: 18px; height: 18px; fill: var(--leaf); }
+.lines { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
+
+.s {
+  display: block; width: 100%; margin: 0; padding: 10px 12px 10px 8px;
+  border: 2px solid transparent; border-radius: 14px;
+  background: transparent; text-align: left; cursor: pointer;
+  font-family: var(--font-read); font-size: clamp(1.2rem, 4.6vw, 1.5rem); line-height: 1.55; font-weight: 400;
+  -webkit-tap-highlight-color: transparent;
+}
+.s .row { display: grid; grid-template-columns: 2.1em 1fr; gap: 6px; align-items: baseline; }
+.s .n { font-family: var(--font-display); font-size: 0.8em; color: var(--ink-soft); text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.s .w { border-radius: 6px; padding: 1px 2px; margin: 0 -2px; }
+.s.active { background: var(--marker-soft); border-color: var(--marker); }
+.s.active .n { color: var(--ink); }
+.s.active .w.on { background: var(--marker); color: var(--marker-ink); }
+.s.echo { background: var(--echo-soft); border-color: var(--echo); }
+@media (hover: hover) { .s:hover { border-color: var(--line); } .s.active:hover { border-color: var(--marker); } .s.echo:hover { border-color: var(--echo); } }
+
+.dock {
+  position: sticky; bottom: 0; z-index: 5;
+  background: var(--card); border-top: 1px solid var(--line);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+}
+.dock-in { max-width: 1080px; margin: 0 auto; padding: 8px 16px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 8px; }
+.track { display: flex; gap: 10px; }
+.track .grp { display: flex; gap: 3px; }
+.track i { display: block; height: 6px; flex: 1; border-radius: 3px; background: var(--line); }
+.track i.done { background: var(--ink-soft); }
+.track i.now { background: var(--marker); }
+.turn { display: flex; align-items: center; gap: 10px; color: var(--echo); font-weight: 700; }
+.turn .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--echo-soft); overflow: hidden; }
+.turn .bar b { display: block; height: 100%; width: 100%; background: var(--echo); transform-origin: left center; }
+.rows { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.transport { display: flex; align-items: center; gap: 10px; }
+.tbtn {
+  display: inline-grid; place-items: center; width: 48px; height: 48px;
+  border: 1px solid var(--line); border-radius: 50%; background: var(--card); cursor: pointer;
+}
+.tbtn svg { width: 22px; height: 22px; fill: var(--ink); }
+.tbtn.main { width: 60px; height: 60px; border: 0; background: var(--leaf); }
+.tbtn.main svg { width: 28px; height: 28px; fill: var(--leaf-ink); }
+.tbtn.mic svg { fill: var(--rec); }
+.tbtn.mic.is-rec { background: var(--rec); border-color: var(--rec); }
+.tbtn.mic.is-rec svg { fill: var(--card); }
+.count { font-family: var(--font-display); font-size: 1.15rem; font-variant-numeric: tabular-nums; color: var(--ink-soft); white-space: nowrap; }
+.count b { color: var(--ink); }
+.opts { display: flex; gap: 8px; flex: 1 1 300px; }
+.opt {
+  flex: 1 1 0; min-width: 0; min-height: 48px; padding: 5px 8px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--paper); cursor: pointer; line-height: 1.25;
+}
+.opt small { font-size: 0.72rem; color: var(--ink-soft); }
+.opt span { font-weight: 700; font-size: 0.98rem; white-space: nowrap; }
+.opt.is-on { border-color: var(--leaf); box-shadow: inset 0 0 0 1px var(--leaf); }
+.opt.is-on span { color: var(--leaf); }
+.s.has-rec .n::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 3px; border-radius: 50%; background: var(--echo); vertical-align: middle; }
+.recrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.recrow .live { flex: 1 1 100%; display: flex; align-items: center; gap: 10px; color: var(--rec); font-weight: 700; }
+.recrow .live .dot { width: 12px; height: 12px; border-radius: 50%; background: var(--rec); flex: none; }
+.recrow .live .bar { flex: 1; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.recrow .live .bar b { display: block; height: 100%; width: 100%; background: var(--rec); transform-origin: left center; }
+.rbtn {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 16px 6px 12px;
+  border: 1px solid var(--echo); border-radius: 999px; background: var(--echo-soft); cursor: pointer; font-weight: 700;
+}
+.rbtn svg { width: 18px; height: 18px; fill: var(--echo); flex: none; }
+.rbtn.is-on { background: var(--echo); color: var(--card); }
+.rbtn.is-on svg { fill: var(--card); }
+.recmsg { margin: 0; flex: 1 1 100%; color: var(--rec); font-weight: 600; }
+@media (max-width: 379px) {
+  .transport { gap: 8px; }
+  .tbtn { width: 44px; height: 44px; }
+  .tbtn.main { width: 54px; height: 54px; }
+  .count .cw { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .recrow .live .dot { animation: recpulse 1s ease-in-out infinite; }
+  @keyframes recpulse { 50% { opacity: 0.35; } }
+}
+.note { margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--echo-soft); color: var(--ink); }
+
+@media (min-width: 860px) {
+  .page { padding: 28px 24px 32px; gap: 40px; }
+  .scenes { gap: 40px; }
+  .scene { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 24px; align-items: start; }
+  .scene-pic { position: sticky; top: 16px; }
+  .s { font-size: 1.5rem; }
+  .dock-in { padding: 10px 24px 14px; }
+  .opts { flex: 0 1 460px; margin-left: auto; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .s { transition: background-color 0.15s, border-color 0.15s; }
+}
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <h1 id="title">Super Mario</h1>
+    <p>點任何一句，就從那一句開始唸。打開「跟著唸」，每一句唸完會停下來等你說一遍。</p>
+    <p id="rechint" hidden>按麥克風可以錄下自己唸的這一句，再聽聽看，或和原音比一比。錄音只留在這台裝置，關掉這一頁就會消失。</p>
+  </header>
+  <p class="note" id="loadnote" hidden>聲音檔沒有載入成功。請重新整理這一頁再試一次。</p>
+  <div id="scenes" class="scenes"></div>
+</main>
+
+<div class="dock" role="region" aria-label="播放控制">
+  <div class="dock-in">
+    <div class="track" id="track" aria-hidden="true"></div>
+    <div class="turn" id="turn" hidden><span>換你說</span><div class="bar"><b id="turnbar"></b></div></div>
+    <div class="recrow" id="recrow" hidden>
+      <div class="live" id="reclive" hidden><span class="dot"></span><span>錄音中，唸完按停止</span><div class="bar"><b id="recbar"></b></div></div>
+      <button class="rbtn" id="recMine" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8v14.4a1 1 0 0 0 1.53.85l11.2-7.2a1 1 0 0 0 0-1.7L9.53 3.95A1 1 0 0 0 8 4.8z"/></svg><span>聽我的</span></button>
+      <button class="rbtn" id="recCmp" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 4.3 3.3 8.1a.9.9 0 0 0 0 1.35l4.3 3.8a.9.9 0 0 0 1.5-.68V10.2h10a1 1 0 0 0 0-2h-10V4.98a.9.9 0 0 0-1.5-.68zm8.8 6.45a.9.9 0 0 0-1.5.68v2.37h-10a1 1 0 0 0 0 2h10v3.22a.9.9 0 0 0 1.5.68l4.3-3.8a.9.9 0 0 0 0-1.35z"/></svg><span>比一比</span></button>
+      <p class="recmsg" id="recmsg" role="status" hidden></p>
+    </div>
+    <div class="rows">
+      <div class="transport">
+        <button class="tbtn" id="prev" type="button" aria-label="上一句"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5.6v12.8a.8.8 0 0 1-1.25.66L9.5 12.67a.8.8 0 0 1 0-1.34l8.25-6.39A.8.8 0 0 1 19 5.6z"/></svg></button>
+        <button class="tbtn main" id="play" type="button" aria-label="播放"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="playicon" d="M8 4.8v14.4a1 1 0 0 0 1.53.85l11.2-7.2a1 1 0 0 0 0-1.7L9.53 3.95A1 1 0 0 0 8 4.8z"/></svg></button>
+        <button class="tbtn" id="next" type="button" aria-label="下一句"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5.6v12.8a.8.8 0 0 0 1.25.66l8.25-6.39a.8.8 0 0 0 0-1.34L6.25 4.94A.8.8 0 0 0 5 5.6z"/></svg></button>
+        <button class="tbtn mic" id="mic" type="button" aria-label="錄下我唸的這一句" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path id="micicon" d=""/></svg></button>
+        <div class="count" aria-live="off"><span class="cw">第 </span><b id="cnt">1</b> / <span id="tot">18</span><span class="cw"> 句</span></div>
+      </div>
+      <div class="opts">
+        <button class="opt" id="optRepeat" type="button"><small>重複</small><span id="valRepeat">不重複</span></button>
+        <button class="opt" id="optSpeed" type="button"><small>速度</small><span id="valSpeed">正常</span></button>
+        <button class="opt" id="optEcho" type="button" aria-pressed="false"><small>跟著唸</small><span id="valEcho">關</span></button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<audio id="audio" preload="auto"></audio>
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = window.SPEECH, S = D.sentences, N = S.length;
+  var $ = function (id) { return document.getElementById(id); };
+  var audio = $("audio");
+  var PLAY_D = "M8 4.8v14.4a1 1 0 0 0 1.53.85l11.2-7.2a1 1 0 0 0 0-1.7L9.53 3.95A1 1 0 0 0 8 4.8z";
+  var PAUSE_D = "M6.5 4.5h3.6a.9.9 0 0 1 .9.9v13.2a.9.9 0 0 1-.9.9H6.5a.9.9 0 0 1-.9-.9V5.4a.9.9 0 0 1 .9-.9zm7.4 0h3.6a.9.9 0 0 1 .9.9v13.2a.9.9 0 0 1-.9.9h-3.6a.9.9 0 0 1-.9-.9V5.4a.9.9 0 0 1 .9-.9z";
+
+  var REPEATS = [["off", "不重複"], ["one", "這一句"], ["para", "這一段"], ["all", "全文"]];
+  var SPEEDS = [[1, "正常"], [0.85, "慢一點"], [0.75, "最慢"]];
+
+  // ---- settings (kept on this device only)
+  var set = { repeat: "off", speed: 1, echo: false };
+  try {
+    var saved = JSON.parse(localStorage.getItem("speech-practice-settings") || "{}");
+    if (REPEATS.some(function (r) { return r[0] === saved.repeat; })) set.repeat = saved.repeat;
+    if (SPEEDS.some(function (r) { return r[0] === saved.speed; })) set.speed = saved.speed;
+    if (typeof saved.echo === "boolean") set.echo = saved.echo;
+  } catch (e) {}
+  function save() { try { localStorage.setItem("speech-practice-settings", JSON.stringify(set)); } catch (e) {} }
+
+  // ---- build the page from the data
+  $("title").textContent = D.title;
+  $("tot").textContent = N;
+  var sceneBox = $("scenes"), els = [], dots = [], firstOf = {};
+  var track = $("track");
+  D.scenes.forEach(function (src, p) {
+    var sec = document.createElement("section");
+    sec.className = "scene";
+    var fig = document.createElement("figure");
+    fig.className = "scene-pic";
+    var img = document.createElement("img");
+    if (p > 0) img.loading = "lazy";
+    img.alt = "第 " + (p + 1) + " 段的插圖"; img.width = 1280; img.height = 960; img.src = src;
+    var pb = document.createElement("button");
+    pb.type = "button"; pb.className = "scene-play";
+    pb.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + PLAY_D + '"/></svg>';
+    pb.appendChild(document.createTextNode("聽第 " + (p + 1) + " 段"));
+    fig.appendChild(img); fig.appendChild(pb);
+    var ol = document.createElement("ol");
+    ol.className = "lines";
+    var grp = document.createElement("div");
+    grp.className = "grp";
+    S.forEach(function (s, i) {
+      if (s.p !== p) return;
+      if (!(p in firstOf)) firstOf[p] = i;
+      var li = document.createElement("li");
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "s"; b.id = "s" + i;
+      var n = document.createElement("span");
+      n.className = "n"; n.textContent = i + 1;
+      var t = document.createElement("span");
+      t.className = "t"; t.lang = "en";
+      s.text.split(" ").forEach(function (word, j) {
+        if (j) t.appendChild(document.createTextNode(" "));
+        var w = document.createElement("span");
+        w.className = "w"; w.textContent = word;
+        t.appendChild(w);
+      });
+      var row = document.createElement("span");
+      row.className = "row";
+      row.appendChild(n); row.appendChild(t);
+      b.appendChild(row);
+      b.addEventListener("click", function () { startAt(i); });
+      li.appendChild(b); ol.appendChild(li);
+      els[i] = { btn: b, words: t.querySelectorAll(".w") };
+      var d = document.createElement("i");
+      grp.appendChild(d); dots[i] = d;
+    });
+    grp.style.flex = String(ol.children.length);
+    track.appendChild(grp);
+    pb.addEventListener("click", function () { startAt(firstOf[p]); });
+    sec.appendChild(fig); sec.appendChild(ol);
+    sceneBox.appendChild(sec);
+  });
+
+  // ---- player state
+  var cur = 0;            // sentence shown as current
+  var state = "idle";     // idle | playing | paused | echo | gap
+  var pendingNext = null; // sentence to play after an echo wait or a loop gap
+  var finished = false;   // reached the end with no repeat
+  var timer = null, raf = 0, wordOn = -1, pendingSeek = null, seeking = false;
+  var blobUrl = null, usingBlob = false;
+  var after = null;       // one-off: what to do when the sentence now playing ends (used by 比一比)
+  var MIC_D = "M12 14.5a3.5 3.5 0 0 0 3.5-3.5V6a3.5 3.5 0 0 0-7 0v5a3.5 3.5 0 0 0 3.5 3.5zm6.2-3.5a.9.9 0 0 0-1.8 0 4.4 4.4 0 0 1-8.8 0 .9.9 0 0 0-1.8 0 6.2 6.2 0 0 0 5.3 6.13V19.6H9.2a.9.9 0 0 0 0 1.8h5.6a.9.9 0 0 0 0-1.8h-1.9v-2.47A6.2 6.2 0 0 0 18.2 11z";
+  var STOP_D = "M7 6h10a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1z";
+  var canRec = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  var recs = {};          // sentence index -> address of my recording (kept in memory only)
+  var mine = new Audio(); // plays my recording
+  var rec = null, recStream = null, recChunks = [], recFor = -1, recTimer = null, micBusy = false, cmpOn = false;
+
+  function showCur(i, scroll) {
+    if (els[cur]) {
+      els[cur].btn.classList.remove("active", "echo");
+      if (wordOn >= 0 && els[cur].words[wordOn]) els[cur].words[wordOn].classList.remove("on");
+    }
+    wordOn = -1;
+    cur = i;
+    els[cur].btn.classList.add("active");
+    $("cnt").textContent = cur + 1;
+    dots.forEach(function (d, k) { d.className = k < cur ? "done" : k === cur ? "now" : ""; });
+    if (scroll) keepInView(els[cur].btn);
+    paintRec();
+  }
+  function keepInView(el) {
+    var r = el.getBoundingClientRect();
+    var dockH = document.querySelector(".dock").offsetHeight;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    if (r.top < 12 || r.bottom > vh - dockH - 12) {
+      var calm = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+    }
+  }
+  function paintWord(t) {
+    var w = S[cur].w, j = -1;
+    for (var k = 0; k < w.length; k++) { if (t >= w[k] - 0.03) j = k; else break; }
+    if (j === wordOn) return;
+    var ws = els[cur].words;
+    if (wordOn >= 0 && ws[wordOn]) ws[wordOn].classList.remove("on");
+    if (j >= 0 && ws[j]) ws[j].classList.add("on");
+    wordOn = j;
+  }
+  function setState(s) {
+    state = s;
+    var on = s === "playing" || s === "echo" || s === "gap" || s === "rec" || s === "mine";
+    $("playicon").setAttribute("d", on ? PAUSE_D : PLAY_D);
+    $("play").setAttribute("aria-label", on ? "暫停" : "播放");
+    $("turn").hidden = s !== "echo";
+    els[cur].btn.classList.toggle("echo", s === "echo" || s === "rec" || s === "mine");
+    paintRec();
+  }
+  function clearTimer() { if (timer) { clearTimeout(timer); timer = null; } }
+
+  var seekGuard = null;
+  function seekDone() {
+    if (seekGuard) { clearTimeout(seekGuard); seekGuard = null; }
+    seeking = false; pendingSeek = null; audio.muted = false;
+  }
+  function guard() {
+    if (pendingSeek !== null && audio.readyState < 1 && !audio.error) { seekGuard = setTimeout(guard, 2000); return; } // still loading
+    seekDone();
+  }
+  function applySeek(t) {
+    seeking = true;
+    try { audio.currentTime = t; } catch (e) { pendingSeek = t; }
+  }
+  function seekTo(t) {
+    if (blobUrl && !usingBlob) { usingBlob = true; audio.src = blobUrl; } // local copy: seeks reliably
+    if (seekGuard) clearTimeout(seekGuard);
+    seekGuard = setTimeout(guard, 4000); // never stay silent for good
+    if (audio.readyState >= 1) {
+      pendingSeek = null;
+      applySeek(t);
+    } else {
+      pendingSeek = t;
+      audio.muted = true; // stay silent until we are at the right place
+    }
+  }
+  function metaReady() {
+    if (pendingSeek !== null) { var t = pendingSeek; pendingSeek = null; applySeek(t); }
+  }
+  audio.addEventListener("loadedmetadata", metaReady);
+  audio.addEventListener("canplay", metaReady);
+  audio.addEventListener("seeked", seekDone);
+  audio.addEventListener("play", function () { audio.playbackRate = set.speed; });
+  audio.addEventListener("error", function () {
+    if (blobUrl && !usingBlob) return; // the local copy is used on the next tap
+    $("loadnote").hidden = false; stopAll();
+  });
+
+  function begin() {
+    audio.playbackRate = set.speed;
+    var p = audio.play();
+    if (p && p.catch) p.catch(function () { if (state === "playing") setState("paused"); });
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(tick);
+  }
+  // start playing sentence i from its beginning
+  function startAt(i) {
+    stopRec(); stopMine(); after = null; cmpOn = false;
+    clearTimer(); pendingNext = null; finished = false;
+    showCur(i, true);
+    setState("playing");
+    seekTo(S[i].start);
+    begin();
+  }
+  function stopAll() {
+    stopRec(); stopMine(); after = null; cmpOn = false;
+    clearTimer(); pendingNext = null;
+    audio.pause(); cancelAnimationFrame(raf);
+    setState("idle");
+  }
+  function nextIndex(i) {
+    if (set.repeat === "one") return i;
+    if (set.repeat === "para") return (i + 1 < N && S[i + 1].p === S[i].p) ? i + 1 : firstOf[S[i].p];
+    if (set.repeat === "all") return (i + 1) % N;
+    return i + 1 < N ? i + 1 : null;
+  }
+  function sentenceDone() {
+    if (after) { // 比一比: the model sentence is over, now my recording
+      var f = after; after = null;
+      audio.pause(); cancelAnimationFrame(raf);
+      f(); return;
+    }
+    var i = cur, nxt = nextIndex(i);
+    if (set.echo) {
+      // pause long enough for the child to say the sentence
+      audio.pause(); cancelAnimationFrame(raf);
+      pendingNext = nxt;
+      setState("echo");
+      var wait = ((S[i].end - S[i].start) / set.speed) * 1.15 + 0.6;
+      var bar = $("turnbar");
+      bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
+      void bar.offsetWidth;
+      bar.style.transition = "transform " + wait + "s linear"; bar.style.transform = "scaleX(0)";
+      timer = setTimeout(afterWait, wait * 1000);
+      return;
+    }
+    if (nxt === null) { finished = true; stopAll(); return; }
+    if (nxt === i + 1) { showCur(nxt, true); return; } // keeps playing straight on
+    audio.pause(); cancelAnimationFrame(raf);
+    pendingNext = nxt;
+    setState("gap");
+    timer = setTimeout(afterWait, 700);
+  }
+  function afterWait() {
+    timer = null;
+    var nxt = pendingNext; pendingNext = null;
+    if (nxt === null) { finished = true; setState("idle"); return; }
+    startAt(nxt);
+  }
+  function tick() {
+    if (state !== "playing") return;
+    if (!seeking && !audio.seeking && pendingSeek === null) {
+      var t = audio.currentTime;
+      if (t >= S[cur].end) { sentenceDone(); if (state !== "playing") return; }
+      else paintWord(t);
+    }
+    raf = requestAnimationFrame(tick);
+  }
+  // backups for when the screen is not being painted (tab in background)
+  audio.addEventListener("timeupdate", function () {
+    if (state === "playing" && !seeking && !audio.seeking && pendingSeek === null && audio.currentTime >= S[cur].end) sentenceDone();
+  });
+  audio.addEventListener("ended", function () { if (state === "playing") sentenceDone(); });
+
+  function toggle() {
+    if (state === "rec") { stopRec(); return; }
+    if (state === "mine") { stopMine(); cmpOn = false; setState("idle"); return; }
+    if (state === "playing" && cmpOn) { stopAll(); return; }
+    if (state === "playing") { audio.pause(); cancelAnimationFrame(raf); setState("paused"); return; }
+    if (state === "echo" || state === "gap") { clearTimer(); setState("paused"); return; }
+    if (state === "paused" && pendingNext === null && !finished && audio.readyState >= 1 &&
+        audio.currentTime >= S[cur].start - 0.2 && audio.currentTime < S[cur].end) {
+      setState("playing"); begin(); return; // carry on mid-sentence
+    }
+    if (pendingNext !== null) { startAt(pendingNext); return; }
+    startAt(finished ? 0 : cur);
+  }
+  function step(d) {
+    var i = Math.min(N - 1, Math.max(0, cur + d));
+    var wasOn = state === "playing" || state === "echo" || state === "gap";
+    if (wasOn) startAt(i);
+    else { stopRec(); stopMine(); after = null; cmpOn = false; clearTimer(); pendingNext = null; finished = false; audio.pause(); showCur(i, true); setState("idle"); }
+  }
+
+  // ---- record my own voice for the current sentence (stays in memory on this device)
+  function recMsg(t) { $("recmsg").textContent = t || ""; paintRec(); }
+  function paintRec() {
+    if (!canRec) return;
+    var has = !!recs[cur], live = state === "rec", msg = $("recmsg").textContent !== "";
+    $("recrow").hidden = !(has || live || msg);
+    $("reclive").hidden = !live;
+    $("recMine").hidden = live || !has;
+    $("recCmp").hidden = live || !has;
+    $("recmsg").hidden = live || !msg;
+    $("recMine").classList.toggle("is-on", state === "mine" && !cmpOn);
+    $("recCmp").classList.toggle("is-on", cmpOn);
+    $("micicon").setAttribute("d", live ? STOP_D : MIC_D);
+    $("mic").classList.toggle("is-rec", live);
+    $("mic").setAttribute("aria-label", live ? "停止錄音" : "錄下我唸的這一句");
+  }
+  function stopMine() { if (!mine.paused) mine.pause(); }
+  function playMine() {
+    if (!recs[cur]) { cmpOn = false; setState("idle"); return; }
+    mine.src = recs[cur];
+    setState("mine");
+    var p = mine.play();
+    if (p && p.catch) p.catch(function () { if (state === "mine") { cmpOn = false; setState("idle"); } });
+  }
+  mine.addEventListener("ended", function () { if (state === "mine") { cmpOn = false; setState("idle"); } });
+  mine.addEventListener("error", function () { if (state === "mine") { cmpOn = false; setState("idle"); } });
+  function releaseMic() {
+    if (recStream) { recStream.getTracks().forEach(function (t) { t.stop(); }); recStream = null; } // gives the speaker back its normal volume
+  }
+  function stopRec() {
+    if (recTimer) { clearTimeout(recTimer); recTimer = null; }
+    if (rec && rec.state !== "inactive") { try { rec.stop(); } catch (e) {} }
+    if (state === "rec") setState("idle");
+  }
+  function startRec() {
+    if (micBusy) return;
+    if (state === "rec") { stopRec(); return; }
+    // stop whatever is sounding first
+    stopMine(); after = null; cmpOn = false;
+    clearTimer(); pendingNext = null; finished = false;
+    audio.pause(); cancelAnimationFrame(raf);
+    setState("idle");
+    recMsg("");
+    micBusy = true;
+    var want = cur;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      micBusy = false;
+      if (want !== cur || state !== "idle") { stream.getTracks().forEach(function (t) { t.stop(); }); return; } // moved on while the browser was asking
+      recStream = stream; recChunks = []; recFor = want;
+      var r;
+      try { r = new MediaRecorder(stream); } catch (e) { releaseMic(); recMsg("這個瀏覽器不能錄音。"); return; }
+      rec = r;
+      r.addEventListener("dataavailable", function (ev) { if (ev.data && ev.data.size) recChunks.push(ev.data); });
+      r.addEventListener("stop", function () {
+        releaseMic();
+        var i = recFor, parts = recChunks; recChunks = []; rec = null;
+        if (parts.length) {
+          if (recs[i]) URL.revokeObjectURL(recs[i]);
+          recs[i] = URL.createObjectURL(new Blob(parts, { type: r.mimeType || parts[0].type || "audio/mp4" }));
+          els[i].btn.classList.add("has-rec");
+        }
+        if (state === "rec") setState("idle"); else paintRec();
+      });
+      r.start();
+      setState("rec");
+      var len = Math.min(25, Math.max(5, (S[want].end - S[want].start) / set.speed * 1.6 + 2.5));
+      var bar = $("recbar");
+      bar.style.transition = "none"; bar.style.transform = "scaleX(1)";
+      void bar.offsetWidth;
+      bar.style.transition = "transform " + len + "s linear"; bar.style.transform = "scaleX(0)";
+      recTimer = setTimeout(stopRec, len * 1000);
+    }).catch(function (err) {
+      micBusy = false;
+      var name = err && err.name;
+      if (name === "NotFoundError" || name === "OverconstrainedError") recMsg("找不到麥克風。");
+      else if (window.self !== window.top) recMsg("這一頁是預覽，不能用麥克風。到正式網址就可以錄音。");
+      else recMsg("沒辦法用麥克風。請允許這個網頁使用麥克風，再按一次。");
+    });
+  }
+  function compare() {
+    if (!recs[cur]) return;
+    if (cmpOn) { stopAll(); return; }
+    startAt(cur);          // the model voice first
+    cmpOn = true; after = playMine; paintRec();
+  }
+  if (canRec) {
+    $("mic").hidden = false; $("rechint").hidden = false;
+    $("mic").addEventListener("click", startRec);
+    $("recMine").addEventListener("click", function () {
+      if (state === "mine" && !cmpOn) { stopMine(); setState("idle"); return; }
+      stopRec(); after = null; cmpOn = false; clearTimer(); pendingNext = null;
+      audio.pause(); cancelAnimationFrame(raf); stopMine();
+      playMine();
+    });
+    $("recCmp").addEventListener("click", compare);
+    paintRec();
+  }
+
+  $("play").addEventListener("click", toggle);
+  $("prev").addEventListener("click", function () { step(-1); });
+  $("next").addEventListener("click", function () { step(1); });
+
+  function paintOpts() {
+    var r = REPEATS.filter(function (x) { return x[0] === set.repeat; })[0];
+    var s = SPEEDS.filter(function (x) { return x[0] === set.speed; })[0];
+    $("valRepeat").textContent = r[1];
+    $("optRepeat").classList.toggle("is-on", set.repeat !== "off");
+    $("optRepeat").setAttribute("aria-label", "重複：" + r[1] + "。點一下換下一種");
+    $("valSpeed").textContent = s[1];
+    $("optSpeed").classList.toggle("is-on", set.speed !== 1);
+    $("optSpeed").setAttribute("aria-label", "速度：" + s[1] + "。點一下換下一種");
+    $("valEcho").textContent = set.echo ? "開" : "關";
+    $("optEcho").classList.toggle("is-on", set.echo);
+    $("optEcho").setAttribute("aria-pressed", set.echo ? "true" : "false");
+  }
+  function cycle(list, val) {
+    var k = 0;
+    list.forEach(function (x, idx) { if (x[0] === val) k = idx; });
+    return list[(k + 1) % list.length][0];
+  }
+  $("optRepeat").addEventListener("click", function () { set.repeat = cycle(REPEATS, set.repeat); finished = false; save(); paintOpts(); });
+  $("optSpeed").addEventListener("click", function () { set.speed = cycle(SPEEDS, set.speed); audio.playbackRate = set.speed; save(); paintOpts(); });
+  $("optEcho").addEventListener("click", function () {
+    set.echo = !set.echo; save(); paintOpts();
+    if (!set.echo && state === "echo") { clearTimer(); afterWait(); }
+  });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.target && e.target.tagName === "BUTTON" && (e.key === " " || e.key === "Enter")) return;
+    if (e.key === " ") { e.preventDefault(); toggle(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowDown") { e.preventDefault(); step(1); }
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") { e.preventDefault(); step(-1); }
+  });
+
+  if ("preservesPitch" in audio) audio.preservesPitch = true;
+  audio.src = D.audio;
+  // keep a full copy in memory so jumping between sentences never depends on the network
+  if (window.fetch && window.URL && URL.createObjectURL) {
+    fetch(D.audio).then(function (r) { if (!r.ok) throw new Error("load"); return r.blob(); })
+      .then(function (b) {
+        blobUrl = URL.createObjectURL(new Blob([b], { type: "audio/mpeg" }));
+        $("loadnote").hidden = true;
+        if (state === "idle" && audio.paused) { usingBlob = true; audio.src = blobUrl; }
+      }).catch(function () {});
+  }
+  showCur(0, false);
+  setState("idle");
+  paintOpts();
+})();
+</script>
+</body>
+</html>
