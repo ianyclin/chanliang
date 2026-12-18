@@ -1,7 +1,7 @@
 # 展諒課業 — 小孩版今日清單
 
 iPad 打開就看到「今天要做什麼」，勾完有回饋。計畫資料放在 `data/` 的四個 CSV，改完推上 `main`，iPad 下次打開自動反映。
-單檔 `index.html`，無 build step，部署在 GitHub Pages：https://ianyclin.github.io/chanliang/
+單檔 `index.html`，由 Cloudflare Pages 從 `main` 打包上線（`tools/build_site.sh`）：https://today.sanbaofang.com/
 
 - 測試某一天：網址加 `?date=2026-10-26`
 - 勾選紀錄存在 iPad 本機（localStorage）。想寫回 Google Sheet 再看第三節。

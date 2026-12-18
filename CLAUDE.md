@@ -2,8 +2,9 @@
 
 展諒，國小三年級（115 學年度上學期）。這個 repo 是他的 iPad 今日清單網站，加上家長和 Claude 共用的課業筆記。
 
-網站：https://sanbaofang-today.pages.dev/ （Cloudflare Pages 專案 `sanbaofang-today`，從 `main` 用 `bash tools/build_site.sh` 打包成 `_site`；只改 `idioms/` 的 commit 不會觸發這個專案重建）。
-舊網址 https://ianyclin.github.io/chanliang/ （GitHub Pages）在 repo 改成 private 之後會關掉，不要再給這個網址。
+網站：https://today.sanbaofang.com/ （Cloudflare Pages 專案 `sanbaofang-today`，從 `main` 用 `bash tools/build_site.sh` 打包成 `_site`；只改 `idioms/` 的 commit 不會觸發這個專案重建）。
+演說練習：https://speech.sanbaofang.com/ （Cloudflare Pages 專案 `sanbaofang-speech`，不用打包，直接拿 `speech/` 當網站；只有改到 `speech/` 的 commit 會重建）。每篇演說一個資料夾，例如 `speech/super-mario/`；`speech/index.html` 現在直接轉到唯一的一篇，有第二篇時改成選單。
+舊網址 https://ianyclin.github.io/chanliang/ （GitHub Pages，repo 改成 private 之後會關掉）和 https://sanbaofang-today.pages.dev/ 都不要再給；這兩個網址上的今日清單會顯示搬家按鈕，把 iPad 上的紀錄帶到新網址。
 網站要多放新的資料夾或根目錄檔案時，記得加進 `tools/build_site.sh`，不然不會上線；`docs/` 等家長筆記故意不打包。
 
 ## 開工前先讀
