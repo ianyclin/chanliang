@@ -312,7 +312,7 @@
 
   <a class="share" href="practice/" style="text-align:center;text-decoration:none">📝 練習題</a>
   <a class="share" href="idioms/" style="text-align:center;text-decoration:none;margin-top:10px">📚 成語</a>
-  <a class="share" href="speech/" style="text-align:center;text-decoration:none;margin-top:10px">🎤 英文演說練習</a>
+  <a class="share" href="speech/super-mario/" style="text-align:center;text-decoration:none;margin-top:10px">🎤 英文演說練習</a>
 
   <footer>
     <div><span class="status" id="syncStatus">—</span></div>
@@ -335,7 +335,7 @@
 /* ===================== 設定（家長只需要改這裡） ===================== */
 const CONFIG = {
   // 顯示在頁面角落的版本號，每次改檔案就改一下，方便確認 iPad 拿到新版
-  VERSION: '2026.12.18a',
+  VERSION: '2026.12.18b',
 
   // 讀取方式：
   //   'repo'：讀這個網站自己的 data/*.csv（預設，零設定；改計畫就改 CSV 推上去）
@@ -413,9 +413,9 @@ function esc(s) { return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&am
 function subjClass(s) { return SUBJECT_COLORS.includes(s) ? `var(--s-${s})` : 'var(--s-其他)'; }
 function store(k, v) { try { if (v === undefined) { const r = localStorage.getItem(k); return r ? JSON.parse(r) : null; } localStorage.setItem(k, JSON.stringify(v)); } catch (e) { return null; } }
 
-/* ---------- 搬家：舊網址（GitHub）→ 新網址（Cloudflare），把這台裝置上的勾選一起帶過去 ---------- */
-const MOVE = { OLD_HOST: 'ianyclin.github.io', NEW_URL: 'https://sanbaofang-today.pages.dev/', KEYS: ['done-state', 'moves', 'extras', 'celebrated', 'open-subj', 'show-past', 'view'] };
-const ON_OLD_SITE = location.hostname === MOVE.OLD_HOST || params.get('move') === 'old';   // ?move=old 只用來預覽搬家提示
+/* ---------- 搬家：舊網址（GitHub、pages.dev）→ 新網址（today.sanbaofang.com），把這台裝置上的勾選一起帶過去 ---------- */
+const MOVE = { OLD_HOSTS: ['ianyclin.github.io', 'sanbaofang-today.pages.dev'], NEW_URL: 'https://today.sanbaofang.com/', KEYS: ['done-state', 'moves', 'extras', 'celebrated', 'open-subj', 'show-past', 'view'] };
+const ON_OLD_SITE = MOVE.OLD_HOSTS.includes(location.hostname) || params.get('move') === 'old';   // ?move=old 只用來預覽搬家提示
 function b64e(s) { let b = ''; for (const c of new TextEncoder().encode(s)) b += String.fromCharCode(c); return btoa(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function b64d(s) { return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))); }
 function moveCode() { const o = {}; for (const k of MOVE.KEYS) { const v = store(k); if (v !== null) o[k] = v; } return 'M1.' + b64e(JSON.stringify(o)); }
@@ -451,6 +451,8 @@ function moveImport(code) {
 }
 // 從舊網址按按鈕過來時，網址後面會帶著 #move=代碼。代碼留在網址上：之後「加入主畫面」時，新的圖示第一次打開也會帶到紀錄
 let MOVED_NOW = (!ON_OLD_SITE && location.hash.startsWith('#move=')) ? moveImport(location.hash.slice(6)) : null;
+// 舊網址之間的接力：還開著舊版頁面的裝置會先被帶到上一個網址，這裡把帶來的紀錄收下，再一起送到現在的網址
+if (MOVE.OLD_HOSTS.includes(location.hostname) && location.hash.startsWith('#move=')) { moveImport(location.hash.slice(6)); location.replace(MOVE.NEW_URL + '#move=' + moveCode()); }
 
 /* ---------- CSV ---------- */
 function parseCSV(text) {
